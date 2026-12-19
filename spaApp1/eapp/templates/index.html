@@ -1,3 +1,34 @@
 {% extends 'layout/base.html'%}
-
 {% block title %} Trang chủ {% endblock %}
+
+{% block content %}
+<div class="p-4 rounded-3 mb-4 bg-spa-light border d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+        <h2 class="fw-bold text-spa mb-1">Chào mừng đến với Hệ thống Quản lý Spa - Làm đẹp</h2>
+        <p class="text-muted mb-0">Trải nghiệm các liệu trình thư giãn và chăm sóc sắc đẹp chuyên nghiệp.</p>
+    </div>
+</div>
+{% if DichVu %}
+        <div class="row">
+            {% for p in DichVu %}
+            <div class="col-md-3 col-6 p-2">
+                <div class="card">
+                    <div class="card-body">
+                        <h4 class="card-title">{{ p.tenDV }}</h4>
+                        <p class="card-text">{{ p.moTa }} VNĐ</p>
+                        <p class="card-text ">{{ "{:,}".format(p.giaDV) }} VNĐ</p>
+                        <a href="#" class="btn btn-primary">Xem chi tiết</a>
+                        <button class="btn btn-danger" onclick="addToCart({{ p.maDV }}, '{{ p.tneDV }}', {{ p.giaDV }})">Đặt hàng</button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+    {% else %}
+        <div class="alert alert-warning mt-2">KHÔNG có sản phẩm nào!</div>
+    {% endif %}
+{% endblock %}
+
+
+
