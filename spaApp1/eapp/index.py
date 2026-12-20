@@ -1,4 +1,6 @@
-from flask import render_template
+import math
+
+from flask import render_template,request
 
 from eapp.models import DichVu
 from eapp import app,dao
@@ -7,7 +9,11 @@ from eapp import app,dao
 
 @app.route('/')
 def index():
-    return render_template('index.html', DichVu = dao.load_dichvu())
+    dichvus = dao.load_dichvu(kw = request.args.get('kw'),page = int(request.args.get('page',1)))
+    page_size = app.config['PAGE_SIZE']
+
+    return render_template('index.html',DichVu = dichvus,pages= math.ceil(dao.dichvu_count()/page_size))
+
 
 @app.route('/login')
 def login_view():
@@ -18,6 +24,11 @@ def register_view():
     return render_template('register.html')
 
 
+
+
+
 if __name__ == '__main__':
     with app.app_context():
+        from eapp import admin
+
         app.run(debug=True, port=5001)

@@ -8,6 +8,12 @@
         <p class="text-muted mb-0">Trải nghiệm các liệu trình thư giãn và chăm sóc sắc đẹp chuyên nghiệp.</p>
     </div>
 </div>
+<ul class="pagination">
+    {% for i in range(1, pages +1) %}
+  <li class="page-item"><a class="page-link" href="/?page={{ i }}">{{ i }}</a></li>
+    {% endfor %}
+
+</ul>
 {% if DichVu %}
         <div class="row">
             {% for p in DichVu %}
@@ -17,8 +23,7 @@
                         <h4 class="card-title">{{ p.tenDV }}</h4>
                         <p class="card-text">{{ p.moTa }} VNĐ</p>
                         <p class="card-text ">{{ "{:,}".format(p.giaDV) }} VNĐ</p>
-                        <a href="#" class="btn btn-primary">Xem chi tiết</a>
-                        <button class="btn btn-danger" onclick="addToCart({{ p.maDV }}, '{{ p.tneDV }}', {{ p.giaDV }})">Đặt hàng</button>
+                        <button class="btn btn-danger" onclick="addToCart({{ p.maDV }}, '{{ p.tneDV }}', {{ p.giaDV }})">Đặt Lịch</button>
                     </div>
                 </div>
             </div>
