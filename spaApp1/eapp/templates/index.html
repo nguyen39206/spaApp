@@ -1,33 +1,39 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Trang chu</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
+{% extends 'layout/base.html'%}
+{% block title %} Trang chủ {% endblock %}
 
-</head>
-<body>
-        <nav class="navbar navbar-expand-sm bg-dark navbar-dark">
-  <div class="container-fluid">
-    <a class="navbar-brand" href="#">SPA-Website</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#collapsibleNavbar">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="collapsibleNavbar">
-      <ul class="navbar-nav">
-        <li class="nav-item">
-          <a class="nav-link" href="#">Link</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="#">Link</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="#">Link</a>
-        </li>
-      </ul>
+{% block content %}
+<div class="p-4 rounded-3 mb-4 bg-spa-light border d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+        <h2 class="fw-bold text-spa mb-1">Chào mừng đến với Hệ thống Quản lý Spa - Làm đẹp</h2>
+        <p class="text-muted mb-0">Trải nghiệm các liệu trình thư giãn và chăm sóc sắc đẹp chuyên nghiệp.</p>
     </div>
-  </div>
-</nav>
-</body>
-</html>
+</div>
+<ul class="pagination">
+    {% for i in range(1, pages +1) %}
+  <li class="page-item"><a class="page-link" href="/?page={{ i }}">{{ i }}</a></li>
+    {% endfor %}
+
+</ul>
+{% if DichVu %}
+        <div class="row">
+            {% for p in DichVu %}
+            <div class="col-md-3 col-6 p-2">
+                <div class="card">
+                    <div class="card-body">
+                        <h4 class="card-title">{{ p.tenDV }}</h4>
+                        <p class="card-text">{{ p.moTa }} VNĐ</p>
+                        <p class="card-text ">{{ "{:,}".format(p.giaDV) }} VNĐ</p>
+                        <button class="btn btn-danger" onclick="addToCart({{ p.maDV }}, '{{ p.tneDV }}', {{ p.giaDV }})">Đặt Lịch</button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+    {% else %}
+        <div class="alert alert-warning mt-2">KHÔNG có sản phẩm nào!</div>
+    {% endif %}
+{% endblock %}
+
+
+
