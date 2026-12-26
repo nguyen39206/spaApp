@@ -1,0 +1,38 @@
+{% extends 'layout/base.html' %}
+{% block title %}Trang chủ - Kỹ thuật viên{% endblock %}
+
+{% block content %}
+<div class="p-4 rounded-3 my-4 bg-spa-light border">
+    <h2 class="fw-bold text-spa mb-1">Kỹ thuật viên</h2>
+    <p class="text-muted mb-0">Chào {{ current_user.name }}! Hôm nay anh/chị cần làm gì?</p>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h4 class="card-title">Lịch làm việc</h4>
+                <a class="btn btn-success" href="/lichhen">Xem lịch được giao</a>
+                <p class="card-text">Xem giờ hẹn, tên khách và dịch vụ được phân công.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h4 class="card-title">Phiếu dịch vụ</h4>
+                <a class="btn btn-success" href="/lichhen?tt=DA_XAC_NHAN">Lập phiếu</a>
+                <p class="card-text">Ghi lại dịch vụ, thời lượng và giá sau khi hoàn thành.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h4 class="card-title">Phản hồi của khách</h4>
+                <a class="btn btn-success" href="/lichhen?tt=HOAN_THANH">Xem phiếu đã lập</a>
+                <p class="card-text">Lưu ghi chú và phản hồi của khách vào phiếu dịch vụ.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

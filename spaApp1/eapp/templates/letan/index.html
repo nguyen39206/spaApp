@@ -1,0 +1,32 @@
+{% extends 'layout/base.html' %}
+{% block title %}Trang chủ - Lễ tân{% endblock %}
+
+{% block content %}
+{% for msg in get_flashed_messages(category_filter=['datlich']) %}
+<div class="alert alert-success mt-3">{{ msg }}</div>
+{% endfor %}
+<div class="p-4 rounded-3 my-4 bg-spa-light border">
+    <h2 class="fw-bold text-spa mb-1">Lễ tân</h2>
+    <p class="text-muted mb-0">Chào {{ current_user.name }}! Hôm nay anh/chị cần làm gì?</p>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h4 class="card-title">Tiếp nhận lịch hẹn</h4>
+                <p class="card-text">Nhập thông tin và đặt lịch cho khách tại quầy.</p>
+                <a href="/lichhen?trang=dat" class="btn btn-success">Đặt lịch</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h4 class="card-title">Xác nhận lịch hẹn</h4>
+                <p class="card-text">Chọn kỹ thuật viên để xác nhận lịch hoặc từ chối yêu cầu.</p>
+                <a class="btn btn-success" href="/lichhen?tt=CHO_XAC_NHAN">Lịch chờ xác nhận</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

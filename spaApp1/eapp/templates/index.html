@@ -1,5 +1,23 @@
 {% extends 'layout/base.html'%}
 {% block title %} Trang chủ {% endblock %}
+{% block scripts %}
+{{ super() }}
+<style>
+    .card.dich-vu {
+        border: 1px solid #dce8e3;
+        border-radius: 14px;
+        box-shadow: 0 4px 14px rgba(20, 64, 47, .10);
+    }
+    .dich-vu:hover, .dich-vu:focus-within {
+        border-color: #85bda5;
+        box-shadow: 0 8px 20px rgba(20, 64, 47, .16);
+    }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        .card.dich-vu { transition: transform .2s, box-shadow .2s, border-color .2s; }
+        .dich-vu:hover { transform: translateY(-3px); }
+    }
+</style>
+{% endblock %}
 
 {% block content %}
 <div class="p-4 rounded-3 mb-4 bg-spa-light border d-flex flex-wrap justify-content-between align-items-center gap-3">
@@ -18,12 +36,18 @@
         <div class="row">
             {% for p in DichVu %}
             <div class="col-md-3 col-6 p-2">
-                <div class="card">
-                    <div class="card-body">
+                <div class="card dich-vu h-100">
+                    <div class="card-body d-flex flex-column align-items-start">
                         <h4 class="card-title">{{ p.tenDV }}</h4>
-                        <p class="card-text">{{ p.moTa }} VNĐ</p>
-                        <p class="card-text ">{{ "{:,}".format(p.giaDV) }} VNĐ</p>
+                        <p class="card-text text-muted">{{ p.moTa }}</p>
+                        <p class="card-text mt-auto text-success fw-bold">{{ "{:,}".format(p.giaDV) }} VNĐ</p>
+                        {% if current_user.is_authenticated and current_user.user_role.name == 'KHACHHANG' %}
+                        <a class="btn btn-danger" href="/lichhen?trang=dat&dv={{ p.id }}">Đặt Lịch</a>
+                        {% elif not current_user.is_authenticated %}
+                        <a class="btn btn-danger" href="/login">Đặt Lịch</a>
+                        {% else %}
                         <button class="btn btn-danger" onclick="addToCart({{ p.maDV }}, '{{ p.tneDV }}', {{ p.giaDV }})">Đặt Lịch</button>
+                        {% endif %}
                     </div>
                 </div>
             </div>

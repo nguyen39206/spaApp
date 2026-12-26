@@ -1,23 +1,27 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, Boolean, Enum, DateTime, Date, Numeric, Text
+from os import name
+from string import hexdigits
+from sqlalchemy import Date
+from datetime import datetime
+from sqlalchemy import  Column, Integer, String, DateTime, ForeignKey, Boolean,Text,Float,DECIMAL,Enum
 from sqlalchemy.orm import relationship
 from enum import Enum as RoleEnum
-from eapp import db, app
-from flask_login import UserMixin
-from datetime import datetime, date
 
+from sqlalchemy.testing.pickleable import User
+
+from eapp import db,app
+from flask_login import UserMixin
 
 class BaseModel(db.Model):
     __abstract__ = True
-    id = Column(Integer, primary_key=True, autoincrement=True)
+    id = Column(Integer, primary_key=True,autoincrement=True)
 
-
-class ChucVu(RoleEnum):
-    LE_TAN = 1
-    KY_THUAT_VIEN = 2
-    THU_NGAN = 3
-    QUAN_LY = 4
-    QUAN_TRI_VIEN = 5
-
+class UserRoleEnum(RoleEnum):
+    ADMIN = 1
+    KHACHHANG = 2
+    LETAN = 3
+    KYTHUATVIEN = 4
+    THUNGAN = 5
+    QUANLY = 6
 
 class TrangThaiLichHen(RoleEnum):
     CHO_XAC_NHAN = 1
@@ -26,193 +30,206 @@ class TrangThaiLichHen(RoleEnum):
     HOAN_THANH = 4
     DA_HUY = 5
 
-
-class TrangThaiHoaDon(RoleEnum):
-    CHUA_THANH_TOAN = 1
-    DA_THANH_TOAN = 2
-
-
-class NguoiDung(BaseModel):
-    __tablename__ = 'NguoiDung'
+class HinhThucDat(RoleEnum):
+    TRUC_TIEP = 1
+    TRUC_TUYEN = 2
 
 
-    hoTen = Column(String(100), nullable=False)
-    sDT = Column(String(15), nullable=False)
-    email = Column(String(100))
-    loaiNguoiDung = Column(String(20), nullable=False)
 
-    taiKhoan = relationship('TaiKhoan', backref='nguoiDung', uselist=False, lazy=True )
+
+
+class Category(BaseModel):
+    name = Column(String(50), nullable=False,unique=True)
+    dichVu =  relationship('DichVu', backref='category', lazy=True)
+
+class NguoiDung(BaseModel, UserMixin):
+    name = Column(String(50), nullable=False)
+    username = Column(String(50), nullable=False, unique=True)
+    password = Column(String(100), nullable=False)
+    avatar = Column(String(100))
+    soDienThoai = Column(String(15))
+    user_role = Column(Enum(UserRoleEnum), default=UserRoleEnum.KHACHHANG)
 
     __mapper_args__ = {
-        'polymorphic_on': loaiNguoiDung,
-        'polymorphic_identity': 'NguoiDung'
+        'polymorphic_on': user_role,
+        'polymorphic_abstract': True
     }
 
     def __str__(self):
-        return self.hoTen
+        return self.name
 
-
-class TaiKhoan(BaseModel, UserMixin):
-    __tablename__ = 'TaiKhoan'
-
-    tenDangNhap = Column(String(50), nullable=False, unique=True)
-    matKhauHash = Column(String(255), nullable=False)
-    trangThai = Column(Boolean, default=True, nullable=False)
-    nguoiDung_id = Column( Integer, ForeignKey(NguoiDung.id), nullable=False, unique=True )
-
-    @property
-    def is_active(self):
-        return self.trangThai
-
-    def __str__(self):
-        return self.tenDangNhap
-
+class AdminUser(NguoiDung):
+    __mapper_args__ = {
+        'polymorphic_identity': UserRoleEnum.ADMIN
+    }
 
 class KhachHang(NguoiDung):
-    __tablename__ = 'KhachHang'
-
-    id = Column( Integer, ForeignKey(NguoiDung.id), primary_key=True )
-    maKH = Column(String(20), nullable=False, unique=True)
-
-    lichHens = relationship( 'LichHen', backref='khachHang',lazy=True)
+    id = Column(Integer, ForeignKey(NguoiDung.id), primary_key=True)
+    ngayDangKy = Column(DateTime, default=datetime.now)
+    lichHen = relationship('LichHen', backref='khachHang', lazy=True)
 
     __mapper_args__ = {
-        'polymorphic_identity': 'KhachHang'
+        'polymorphic_identity': UserRoleEnum.KHACHHANG
     }
-
 
 class NhanVien(NguoiDung):
-    __tablename__ = 'NhanVien'
+    id = Column(Integer, ForeignKey(NguoiDung.id), primary_key=True)
 
-    maNV = Column(String(20), nullable=False, unique=True)
-    ngayVaoLam = Column(Date, default=date.today)
-    trangThaiLamViec = Column(Boolean, default=True)
-    chucVu = Column(Enum(ChucVu), nullable=False)
-
-    lichHenTiepNhan = relationship('LichHen', foreign_keys='LichHen.leTan_id', backref='leTan', lazy=True )
-    lichHenPhanCong = relationship('LichHen', foreign_keys='LichHen.kyThuatVien_id',backref='kyThuatVien',lazy=True )
-    hoaDons = relationship('HoaDon',backref='thuNgan',lazy=True)
-    quyDinhs = relationship('QuyDinh',backref='quanLy', lazy=True )
+    ngayVaoLam = Column(DateTime, default=datetime.now)
+    luong = Column(DECIMAL(12, 2), nullable=False)
+    trangThai = Column(Boolean, default=True, nullable=False)
 
     __mapper_args__ = {
-        'polymorphic_identity': 'NhanVien'
+        'polymorphic_abstract': True
+    }
+class LeTan(NhanVien):
+    lichHenDaLap = relationship('LichHen',
+                                foreign_keys='LichHen.leTan_id',
+                                backref='leTan', lazy=True)
+    __mapper_args__ = {
+        'polymorphic_identity': UserRoleEnum.LETAN
+    }
+
+#
+
+class KyThuatVien(NhanVien):
+    lichHenDuocGiao = relationship('LichHen',
+                                   foreign_keys='LichHen.kyThuatVien_id',
+                                   backref='kyThuatVien', lazy=True)
+
+    __mapper_args__ = {
+        'polymorphic_identity': UserRoleEnum.KYTHUATVIEN
     }
 
 
+
+class ThuNgan(NhanVien):
+    __mapper_args__ = {
+        'polymorphic_identity': UserRoleEnum.THUNGAN
+    }
+
+
+
+class QuanLy(NhanVien):
+    __mapper_args__ = {
+        'polymorphic_identity': UserRoleEnum.QUANLY
+    }
+
 class DichVu(BaseModel):
-    __tablename__ = 'DichVu'
 
     tenDV = Column(String(100), nullable=False)
+    giaDV = Column(DECIMAL(12, 2), nullable=False)
+    thoiLuongDV = Column(Integer, nullable=False)
     moTa = Column(Text)
-    thoiLuong = Column(Integer, nullable=False)
-    giaDV = Column(Numeric(15, 2), nullable=False)
-    trangThai = Column(Boolean, default=True)
-
-    chiTietLichHens = relationship('ChiTietLichHen', backref='dichVu',lazy=True)
-
+    trangThai = Column(Boolean, default=True, nullable=False)
+    category_id = Column(Integer, ForeignKey(Category.id), nullable=False)
+    chiTietLichHen = relationship('ChiTietLichHen',
+                                  backref='dichVu', lazy=True)
     def __str__(self):
         return self.tenDV
 
 
 class LichHen(BaseModel):
-    __tablename__ = 'LichHen'
-
-
-    ngayTao = Column(DateTime, default=datetime.now)
+    ngayTao = Column(DateTime, default=datetime.now, nullable=False)
     thoiGianBatDau = Column(DateTime, nullable=False)
-    trangThai = Column( Enum(TrangThaiLichHen), default=TrangThaiLichHen.CHO_XAC_NHAN,nullable=False)
-    khachHang_id = Column( Integer, ForeignKey(KhachHang.id),nullable=False)
-    leTan_id = Column( Integer,ForeignKey(NhanVien.id), nullable=True )
-    kyThuatVien_id = Column( Integer, ForeignKey(NhanVien.id), nullable=True )
-
-    chiTiets = relationship( 'ChiTietLichHen', backref='lichHen', cascade='all, delete-orphan', lazy=True )
-    phieuDichVu = relationship('PhieuDichVu', backref='lichHen', uselist=False, lazy=True)
-
+    thoiGianKetThuc = Column(DateTime, nullable=False)
+    trangThai = Column(Enum(TrangThaiLichHen),default=TrangThaiLichHen.CHO_XAC_NHAN,nullable=False)
+    hinhThucDat = Column(Enum(HinhThucDat), nullable=False)
+    khachHang_id = Column(Integer, ForeignKey(KhachHang.id), nullable=False)
+    leTan_id = Column(Integer, ForeignKey(NhanVien.id))
+    kyThuatVien_id = Column(Integer, ForeignKey(NhanVien.id))
+    chiTietLichHen = relationship('ChiTietLichHen',backref='lichHen', lazy=True)
 
 
 
 class ChiTietLichHen(BaseModel):
-    __tablename__ = 'ChiTietLichHen'
-
-
     thoiLuong = Column(Integer, nullable=False)
-    donGiaDuKien = Column(Numeric(15, 2), nullable=False)
-    lichHen_id = Column(  Integer,ForeignKey(LichHen.id), nullable=False )
-    dichVu_id = Column( Integer,  ForeignKey(DichVu.id),nullable=False)
-
-    chiTietPhieuDichVu = relationship('ChiTietPhieuDichVu', backref='chiTietLichHen',uselist=False, lazy=True)
+    donGiaDuKien = Column(DECIMAL(12, 2), nullable=False)
+    lichHen_id = Column(Integer, ForeignKey(LichHen.id), nullable=False)
+    dichVu_id = Column(Integer, ForeignKey(DichVu.id), nullable=False)
 
 
 
-
-class PhieuDichVu(BaseModel):
-    __tablename__ = 'PhieuDichVu'
-
-
-    ngayLap = Column(DateTime, default=datetime.now)
-    phanHoiKH = Column(Text)
-    lichHen_id = Column( Integer, ForeignKey(LichHen.id), nullable=False, unique=True)
-
-    chiTiets = relationship( 'ChiTietPhieuDichVu',backref='phieuDichVu',cascade='all, delete-orphan', lazy=True )
-    hoaDon = relationship( 'HoaDon', backref='phieuDichVu',  uselist=False,  lazy=True )
-
-
-
-
-class ChiTietPhieuDichVu(BaseModel):
-    __tablename__ = 'ChiTietPhieuDichVu'
-
-
+class ThongTinLichHen(BaseModel):
+    lichHen_id = Column(Integer, ForeignKey(LichHen.id), unique=True, nullable=False)
+    hoTen = Column(String(50), nullable=False)
+    soDienThoai = Column(String(15), nullable=False)
     ghiChu = Column(Text)
-    phieuDichVu_id = Column( Integer,ForeignKey(PhieuDichVu.id), nullable=False )
-    chiTietLichHen_id = Column( Integer,ForeignKey(ChiTietLichHen.id), nullable=False,unique=True )
-
-    chiTietHoaDon = relationship( 'ChiTietHoaDon',backref='chiTietPhieuDichVu', uselist=False, lazy=True )
 
 
-
-
-class HoaDon(BaseModel):
-    __tablename__ = 'HoaDon'
-
-
-    ngayLap = Column(DateTime, default=datetime.now)
-    trangThai = Column(Enum(TrangThaiHoaDon),default=TrangThaiHoaDon.CHUA_THANH_TOAN, nullable=False )
-    phieuDichVu_id = Column( Integer, ForeignKey(PhieuDichVu.id), nullable=False, unique=True )
-    thuNgan_id = Column( Integer, ForeignKey(NhanVien.id), nullable=False )
-
-    chiTiets = relationship( 'ChiTietHoaDon', backref='hoaDon', cascade='all, delete-orphan', lazy=True )
-
-
-
-
-class ChiTietHoaDon(BaseModel):
-    __tablename__ = 'ChiTietHoaDon'
-
-
-    donGia = Column(Numeric(15, 2), nullable=False)
-    tyLeGiamGia = Column(  Numeric(5, 2), default=0, nullable=False)
-    tyLeVAT = Column( Numeric(5, 2), nullable=False )
-    hoaDon_id = Column(Integer, ForeignKey(HoaDon.id), nullable=False )
-    chiTietPhieuDichVu_id = Column( Integer, ForeignKey(ChiTietPhieuDichVu.id), nullable=False, unique=True )
-
+LichHen.thongTin = relationship(ThongTinLichHen, uselist=False, cascade='all, delete-orphan')
 
 
 class QuyDinh(BaseModel):
-    __tablename__ = 'QuyDinh'
+    vat = Column(Integer, default=10, nullable=False)
+    gioiHan = Column(Integer, default=5, nullable=False)
+    giamToiDa = Column(Integer, default=20, nullable=False)
+    choGiam = Column(Boolean, default=True, nullable=False)
+    ngayCapNhat = Column(DateTime, default=datetime.now)
+    quanLy_id = Column(Integer, ForeignKey(NhanVien.id))
 
 
-    ngayApDung = Column(DateTime, default=datetime.now)
-    vatMacDinh = Column( Numeric(5, 2), default=10, nullable=False )
-    gioiHanKhachCuaNV = Column( Integer,default=5,  nullable=False)
-    tyLeGiamGiaToiDa = Column( Numeric(5, 2),default=20, nullable=False )
+class MaGiamGia(BaseModel):
+    ma = Column(String(30), unique=True, nullable=False)
+    tyLe = Column(Integer, nullable=False)
+    hanDung = Column(Date, nullable=False)
     trangThai = Column(Boolean, default=True)
-    quanLy_id = Column(  Integer,  ForeignKey(NhanVien.id), nullable=False )
 
+
+class TuChoiLich(BaseModel):
+    lichHen_id = Column(Integer, ForeignKey(LichHen.id), unique=True, nullable=False)
+
+
+class PhieuDichVu(BaseModel):
+    lichHen_id = Column(Integer, ForeignKey(LichHen.id), unique=True, nullable=False)
+    kyThuatVien_id = Column(Integer, ForeignKey(NhanVien.id), nullable=False)
+    ngayLap = Column(DateTime, default=datetime.now)
+    phanHoiKH = Column(Text)
+    lichHen = relationship(LichHen, backref=db.backref('phieuDichVu', uselist=False))
+    chiTiet = relationship('ChiTietPhieuDichVu', backref='phieuDichVu', lazy=True)
+
+
+class ChiTietPhieuDichVu(BaseModel):
+    phieuDichVu_id = Column(Integer, ForeignKey(PhieuDichVu.id), nullable=False)
+    chiTietLichHen_id = Column(Integer, ForeignKey(ChiTietLichHen.id), unique=True, nullable=False)
+    thoiLuong = Column(Integer, nullable=False)
+    giaDV = Column(DECIMAL(12, 2), nullable=False)
+    ghiChu = Column(Text)
+    chiTietLichHen = relationship(ChiTietLichHen, backref=db.backref('chiTietPhieu', uselist=False))
+
+
+class HoaDon(BaseModel):
+    lichHen_id = Column(Integer, ForeignKey(LichHen.id), unique=True, nullable=False)
+    thuNgan_id = Column(Integer, ForeignKey(NhanVien.id), nullable=False)
+    ngayLap = Column(DateTime, default=datetime.now, nullable=False)
+    trangThai = Column(String(30), default='DA_THANH_TOAN')
+    maGiam = Column(String(30))
+    tongTienDV = Column(DECIMAL(16, 2), nullable=False)
+    tienGiam = Column(DECIMAL(16, 2), nullable=False)
+    tienVAT = Column(DECIMAL(16, 2), nullable=False)
+    tongTien = Column(DECIMAL(16, 2), nullable=False)
+    lichHen = relationship(LichHen, backref='hoaDon')
+
+
+class ChiTietHoaDon(BaseModel):
+    hoaDon_id = Column(Integer, ForeignKey(HoaDon.id), nullable=False)
+    chiTietPhieu_id = Column(Integer, ForeignKey(ChiTietPhieuDichVu.id), unique=True, nullable=False)
+    tenDV = Column(String(50), nullable=False)
+    donGia = Column(DECIMAL(12, 2), nullable=False)
+    tyLeGiam = Column(Integer, nullable=False)
+    tyLeVAT = Column(Integer, nullable=False)
+    tienGiam = Column(DECIMAL(12, 2), nullable=False)
+    tienVAT = Column(DECIMAL(12, 2), nullable=False)
+    thanhTien = Column(DECIMAL(14, 2), nullable=False)
+    hoaDon = relationship(HoaDon, backref='chiTiet')
+    chiTietPhieu = relationship(ChiTietPhieuDichVu)
 
 
 if __name__ == '__main__':
     with app.app_context():
-        # db.drop_all()
-         db.create_all()
+        #db.drop_all()
+        db.create_all()
+
+
+
 
