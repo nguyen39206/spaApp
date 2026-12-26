@@ -1,69 +1,101 @@
 {% extends 'layout/base.html' %}
 {% block title %}Quản lý spa{% endblock %}
-{% block scripts %}{% endblock %}
-{% block header %}
-<nav class="navbar navbar-dark bg-dark px-3">
-    <a class="navbar-brand" href="/lichhen">SPA Website</a>
-    <a class="text-white" href="{{ {R.ADMIN:'/admin/', R.LETAN:'/letan', R.THUNGAN:'/thungan', R.KYTHUATVIEN:'/kythuatvien', R.QUANLY:'/quanly', R.KHACHHANG:'/'}[role] }}">Trang chủ</a>
-    <a class="text-white" href="/logout">Đăng xuất</a>
-</nav>
-{% endblock %}
 {% block content %}
 {% set tt = {'CHO_XAC_NHAN':'Chờ xác nhận', 'DA_XAC_NHAN':'Đã xác nhận', 'DANG_THUC_HIEN':'Đang thực hiện', 'HOAN_THANH':'Hoàn thành', 'DA_HUY':'Đã hủy', 'TU_CHOI':'Đã từ chối'} %}
 {% macro tien(n) %}{{ '{:,.2f}'.format(n).removesuffix('.00') }} đ{% endmacro %}
-{% macro trangThai(l) %}{{ tt['TU_CHOI' if l.id in tuChoi else l.trangThai.name] }}{% endmacro %}
-<p class="my-3">Chào {{ current_user.name }}!</p>
+{% macro trangThai(l) %}
+    {% set st = 'TU_CHOI' if l.id in tuChoi else l.trangThai.name %}
+    {% set mau = {'CHO_XAC_NHAN':'bg-warning text-dark', 'DA_XAC_NHAN':'bg-primary', 'DANG_THUC_HIEN':'bg-info text-dark', 'HOAN_THANH':'bg-success', 'DA_HUY':'bg-secondary', 'TU_CHOI':'bg-danger'} %}
+    <span class="badge {{ mau[st] }}">{{ tt[st] }}</span>
+{% endmacro %}
 {% for msg in get_flashed_messages() %}<p class="alert alert-info">{{ msg }}</p>{% endfor %}
 
 {% if role == R.ADMIN %}
-<h3 class="text-success">Thống kê theo tháng</h3>
-<form><input type="month" name="thang" value="{{ thang }}" required> <button class="btn btn-success">Xem</button></form>
-<h5 class="mt-3">Doanh thu đã thu gồm VAT · {{ tien(doanhThu) }}</h5>
-<table class="table"><tr><th>Dịch vụ</th><th>Lượt thực hiện</th></tr>
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-3">
+    <h3 class="text-spa mb-0">Thống kê theo tháng</h3>
+    <form class="d-flex gap-2">
+        <input class="form-control" type="month" name="thang" value="{{ thang }}" aria-label="Tháng thống kê" required>
+        <button class="btn btn-success">Xem</button>
+    </form>
+</div>
+<div class="card card-body shadow-sm mb-4">
+    <span class="text-muted">Doanh thu đã thu (gồm VAT)</span>
+    <h3 class="text-spa mb-0">{{ tien(doanhThu) }}</h3>
+</div>
+<div class="card shadow-sm"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0"><tr class="table-light"><th>Dịch vụ</th><th>Lượt thực hiện</th></tr>
 {% for ten, so in thongKe.items() %}<tr><td>{{ ten }}</td><td>{{ so }}</td></tr>
 {% else %}<tr><td colspan="2">Chưa có dịch vụ hoàn thành.</td></tr>{% endfor %}
-</table>
+</table></div></div>
 
 {% elif trang == 'ds' %}
-<h3 class="text-success">{{ {R.LETAN:'Quản lý lịch hẹn', R.KHACHHANG:'Lịch hẹn của tôi', R.KYTHUATVIEN:'Lịch được phân công', R.THUNGAN:'Hóa đơn thanh toán'}[role] }}</h3>
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <h3 class="text-spa mb-0">{{ {R.LETAN:'Quản lý lịch hẹn', R.KHACHHANG:'Lịch hẹn của tôi', R.KYTHUATVIEN:'Lịch được phân công', R.THUNGAN:'Hóa đơn thanh toán'}[role] }}</h3>
+    {% if role in (R.LETAN,R.KHACHHANG) %}
+    <a class="btn btn-success" href="?trang=dat">+ Thêm lịch hẹn</a>
+    {% endif %}
+</div>
 {% if role == R.LETAN %}
-<p class="text-muted">{{ ds|length }} lịch hẹn ·
-    {{ ds|selectattr('trangThai','equalto',TT.DA_XAC_NHAN)|list|length }} đã xác nhận ·
-    {{ ds|selectattr('trangThai','equalto',TT.CHO_XAC_NHAN)|list|length }} chờ xác nhận</p>
+<div class="row g-3 mb-3">
+    <div class="col-4">
+        <div class="card card-body shadow-sm">
+            <small class="text-muted">Lịch hẹn trong danh sách</small>
+            <h4 class="text-spa mb-0">{{ ds|length }}</h4>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="card card-body shadow-sm">
+            <small class="text-muted">Chờ xác nhận</small>
+            <h4 class="text-warning mb-0">{{ ds|selectattr('trangThai','equalto',TT.CHO_XAC_NHAN)|list|length }}</h4>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="card card-body shadow-sm">
+            <small class="text-muted">Đã xác nhận</small>
+            <h4 class="text-success mb-0">{{ ds|selectattr('trangThai','equalto',TT.DA_XAC_NHAN)|list|length }}</h4>
+        </div>
+    </div>
+</div>
 {% endif %}
-{% if role == R.KHACHHANG %}<p>Chỉ hiển thị lịch đang chờ lễ tân xác nhận.</p>{% endif %}
-{% if role in (R.LETAN,R.KHACHHANG) %}<a class="btn btn-success" href="?trang=dat">Thêm lịch hẹn</a>{% endif %}
-<form class="d-flex flex-wrap gap-2 my-3">
+{% if role == R.KHACHHANG %}<p class="text-muted">Chỉ hiển thị lịch đang chờ lễ tân xác nhận.</p>{% endif %}
+{% if role == R.THUNGAN %}
+<div class="nav nav-pills gap-2 mb-3">
+    <a class="nav-link {{ 'active' if not request.args.get('thanhtoan') else 'text-dark' }}" href="/lichhen">Tất cả</a>
+    <a class="nav-link {{ 'active' if request.args.get('thanhtoan') == 'cho' else 'text-dark' }}" href="/lichhen?thanhtoan=cho">Chưa thanh toán</a>
+    <a class="nav-link {{ 'active' if request.args.get('thanhtoan') == 'xong' else 'text-dark' }}" href="/lichhen?thanhtoan=xong">Đã thanh toán</a>
+</div>
+{% endif %}
+<form class="bg-white border rounded-3 p-3 d-flex flex-wrap gap-2 mb-3 align-items-center">
     {% if request.args.get('thanhtoan') %}
     <input type="hidden" name="thanhtoan" value="{{ request.args.get('thanhtoan') }}">
     {% endif %}
-    <input name="kw" placeholder="Tên hoặc điện thoại" value="{{ request.args.get('kw','') }}">
-    <input type="date" name="ngay" value="{{ request.args.get('ngay','') }}">
+    <input class="form-control w-auto flex-grow-1" aria-label="Tên hoặc điện thoại" name="kw" placeholder="Tên hoặc điện thoại" value="{{ request.args.get('kw','') }}">
+    <input class="form-control w-auto" aria-label="Ngày hẹn" type="date" name="ngay" value="{{ request.args.get('ngay','') }}">
     {% if role not in (R.THUNGAN, R.KHACHHANG) %}
-    <select name="tt"><option value="">Mọi trạng thái</option>
+    <select class="form-select w-auto" aria-label="Trạng thái" name="tt"><option value="">Mọi trạng thái</option>
         {% for k,v in tt.items() %}<option value="{{ k }}" {% if request.args.get('tt') == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
     </select>
     {% endif %}
     {% if nv %}
-    <select name="nv"><option value="">Mọi kỹ thuật viên</option>
+    <select class="form-select w-auto" aria-label="Kỹ thuật viên" name="nv"><option value="">Mọi kỹ thuật viên</option>
         {% for n in nv %}<option value="{{ n.id }}" {% if request.args.get('nv') == n.id|string %}selected{% endif %}>{{ n.name }}</option>{% endfor %}
     </select>
     {% endif %}
-    <button class="btn btn-primary">Tìm kiếm</button>
+    <button class="btn btn-success">Tìm kiếm</button>
     <a class="btn btn-outline-secondary" href="/lichhen">Bỏ lọc</a>
 </form>
-<div class="table-responsive"><table class="table table-striped">
-<tr><th>Mã lịch</th><th>Khách hàng</th><th>Dịch vụ</th><th>Nhân viên</th><th>Giờ hẹn</th><th>Trạng thái</th><th></th></tr>
+<div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+<tr class="table-light"><th>Mã lịch</th><th>Khách hàng</th><th>Dịch vụ</th><th>Nhân viên</th><th>Giờ hẹn</th><th>Trạng thái</th><th></th></tr>
 {% for l in ds %}
-<tr><td>LH{{ '%03d'|format(l.id) }}</td>
+<tr><td class="fw-semibold text-spa text-nowrap">LH{{ '%03d'|format(l.id) }}</td>
 <td>{{ l.thongTin.hoTen if l.thongTin else l.khachHang.name }}<br>
-{{ l.thongTin.soDienThoai if l.thongTin else l.khachHang.soDienThoai }}</td>
+<small class="text-muted">{{ l.thongTin.soDienThoai if l.thongTin else l.khachHang.soDienThoai }}</small></td>
 <td>{{ l.chiTietLichHen|map(attribute='dichVu.tenDV')|join(', ') }}</td>
 <td>{{ l.kyThuatVien.name if l.kyThuatVien else 'Chưa phân công' }}</td>
-<td>{{ l.thoiGianBatDau.strftime('%d/%m/%Y %H:%M') }}</td>
+<td class="text-nowrap">{{ l.thoiGianBatDau.strftime('%d/%m/%Y %H:%M') }}</td>
 {% if role == R.THUNGAN %}
-<td>{{ 'Đã thanh toán' if l.hoaDon else 'Chưa thanh toán' }}</td>
-<td><a href="?trang=hoadon&id={{ l.id }}">{{ 'Xem / In' if l.hoaDon else 'Lập hóa đơn' }}</a></td>
+<td><span class="badge {{ 'bg-success' if l.hoaDon else 'bg-warning text-dark' }}">{{ 'Đã thanh toán' if l.hoaDon else 'Chưa thanh toán' }}</span></td>
+<td><a class="btn btn-sm btn-outline-success text-nowrap" href="?trang=hoadon&id={{ l.id }}">{{ 'Xem / In' if l.hoaDon else 'Lập hóa đơn' }}</a></td>
 {% else %}
 <td>{{ trangThai(l) }}</td>
 <td>
@@ -76,55 +108,59 @@
 {% endif %}
 {% endif %}
 {% if role == R.KYTHUATVIEN and l.trangThai in (TT.DA_XAC_NHAN,TT.DANG_THUC_HIEN,TT.HOAN_THANH) %}
-<a href="?trang=phieu&id={{ l.id }}">{{ 'Xem phiếu' if l.trangThai == TT.HOAN_THANH else 'Lập phiếu' }}</a>
+<a class="btn btn-sm btn-outline-success mt-1" href="?trang=phieu&id={{ l.id }}">{{ 'Xem phiếu' if l.trangThai == TT.HOAN_THANH else 'Lập phiếu' }}</a>
 {% endif %}</td>
 {% endif %}</tr>
-{% else %}<tr><td colspan="7">Chưa có lịch phù hợp.</td></tr>{% endfor %}
-</table></div>
+{% else %}<tr><td class="text-center text-muted py-4" colspan="7">Chưa có lịch phù hợp.</td></tr>{% endfor %}
+</table></div></div>
 
 {% elif trang in ('dat', 'xacnhan', 'chitiet') %}
     {% include 'letan/datlich.html' %}
 {% else %}
-<h4 class="text-success">Lịch #{{ lh.id }} · {{ trangThai(lh) }}</h4>
+<div class="bg-spa-light border rounded-3 p-3 mb-3">
+<h5 class="text-spa">Lịch #{{ lh.id }} {{ trangThai(lh) }}</h5>
 <p>{{ lh.thongTin.hoTen if lh.thongTin else lh.khachHang.name }} ·
 {{ lh.thongTin.soDienThoai if lh.thongTin else lh.khachHang.soDienThoai }} ·
 {{ lh.thoiGianBatDau.strftime('%d/%m/%Y %H:%M') }} – {{ lh.thoiGianKetThuc.strftime('%H:%M') }}</p>
+</div>
 {% if trang == 'phieu' %}
-<h3>Phiếu dịch vụ{% if lh.phieuDichVu %} #{{ lh.phieuDichVu.id }}{% endif %}</h3>
-<form method="post">
+<h3 class="text-spa">Phiếu dịch vụ{% if lh.phieuDichVu %} #{{ lh.phieuDichVu.id }}{% endif %}</h3>
+<form method="post" class="card card-body shadow-sm">
 <fieldset {% if lh.trangThai == TT.HOAN_THANH %}disabled{% endif %}>
 {% for ct in lh.chiTietLichHen %}
 <div class="card card-body my-2 gap-2">
     <b>{{ ct.dichVu.tenDV }} · {{ tien(ct.donGiaDuKien) }}</b>
     <label>Thời lượng thực tế (phút)
-    <input type="number" name="phut{{ ct.id }}" min="15" max="120" required value="{{ ct.chiTietPhieu.thoiLuong if ct.chiTietPhieu else ct.thoiLuong }}"></label>
-    <input name="ghiChu{{ ct.id }}" placeholder="Ghi chú" value="{{ ct.chiTietPhieu.ghiChu or '' if ct.chiTietPhieu else '' }}">
+    <input class="form-control" type="number" name="phut{{ ct.id }}" min="15" max="120" required value="{{ ct.chiTietPhieu.thoiLuong if ct.chiTietPhieu else ct.thoiLuong }}"></label>
+    <input class="form-control" name="ghiChu{{ ct.id }}" placeholder="Ghi chú" value="{{ ct.chiTietPhieu.ghiChu or '' if ct.chiTietPhieu else '' }}">
 </div>
 {% endfor %}
 <textarea class="form-control mb-2" name="phanHoi" placeholder="Phản hồi khách hàng">{{ lh.phieuDichVu.phanHoiKH or '' if lh.phieuDichVu else '' }}</textarea>
-<select name="trangThai"><option value="DANG_THUC_HIEN">Đang thực hiện</option>
+<select class="form-select w-auto d-inline-block me-2" name="trangThai"><option value="DANG_THUC_HIEN">Đang thực hiện</option>
 <option value="HOAN_THANH" {% if lh.trangThai == TT.HOAN_THANH %}selected{% endif %}>Hoàn thành</option></select>
 {% if lh.trangThai != TT.HOAN_THANH %}<button class="btn btn-success">Lưu phiếu dịch vụ</button>{% endif %}
 </fieldset></form>
 {% else %}
-<h3>Hóa đơn {{ '#' ~ hd.id if hd.id else 'dự kiến' }}</h3>
-{% if hd.id %}<p>Đã thanh toán · {{ hd.ngayLap.strftime('%d/%m/%Y %H:%M') }} · In bằng Ctrl + P</p>
+<h3 class="text-spa">Hóa đơn {{ '#' ~ hd.id if hd.id else 'dự kiến' }}</h3>
+{% if hd.id %}<p class="text-muted"><span class="badge bg-success">Đã thanh toán</span> · {{ hd.ngayLap.strftime('%d/%m/%Y %H:%M') }}</p>
+<button type="button" class="btn btn-outline-success btn-sm d-print-none" onclick="window.print()">In hóa đơn</button>
 {% else %}
-<form method="post"><input name="ma" value="{{ hd.maGiam }}" placeholder="Mã giảm giá"><button class="btn btn-primary">Áp dụng mã</button></form>
+<form method="post" class="d-flex gap-2 my-3 d-print-none"><input class="form-control w-auto" name="ma" value="{{ hd.maGiam or '' }}" placeholder="Mã giảm giá"><button class="btn btn-outline-success">Áp dụng mã</button></form>
 {% endif %}
 {% if hd.maGiam %}<p>Mã giảm giá: {{ hd.maGiam }}</p>{% endif %}
-<table class="table">
-<tr><th>Dịch vụ</th><th>Giá</th><th>Giảm</th><th>VAT</th><th>Thành tiền</th></tr>
+<div class="card shadow-sm my-3"><div class="table-responsive">
+<table class="table align-middle mb-0">
+<tr class="table-light"><th>Dịch vụ</th><th>Giá</th><th>Giảm</th><th>VAT</th><th>Thành tiền</th></tr>
 {% for ct in hd.chiTiet %}
 <tr><td>{{ ct.tenDV }}</td><td>{{ tien(ct.donGia) }}</td><td>{{ ct.tyLeGiam }}% · {{ tien(ct.tienGiam) }}</td><td>{{ ct.tyLeVAT }}% · {{ tien(ct.tienVAT) }}</td><td>{{ tien(ct.thanhTien) }}</td></tr>
 {% endfor %}
-<tr><th>Tổng cộng</th><th>{{ tien(hd.tongTienDV) }}</th><th>{{ tien(hd.tienGiam) }}</th><th>{{ tien(hd.tienVAT) }}</th><th>{{ tien(hd.tongTien) }}</th></tr>
-</table>
+<tr class="table-light"><th>Tổng cộng</th><th>{{ tien(hd.tongTienDV) }}</th><th>{{ tien(hd.tienGiam) }}</th><th>{{ tien(hd.tienVAT) }}</th><th>{{ tien(hd.tongTien) }}</th></tr>
+</table></div></div>
 {% if not hd.id %}
-<form method="post"><input type="hidden" name="ma" value="{{ hd.maGiam }}"><input type="hidden" name="tong" value="{{ '%.2f'|format(hd.tongTien) }}">
+<form method="post" class="d-print-none"><input type="hidden" name="ma" value="{{ hd.maGiam }}"><input type="hidden" name="tong" value="{{ '%.2f'|format(hd.tongTien) }}">
 <button class="btn btn-success" name="nut" value="tra">Xác nhận đã nhận tiền</button></form>
 {% endif %}
 {% endif %}
 {% endif %}
-{% if trang in ('phieu', 'hoadon') %}<a class="btn btn-secondary my-3" href="/lichhen">Quay lại</a>{% endif %}
+{% if trang in ('phieu', 'hoadon') %}<a class="btn btn-outline-secondary my-3 d-print-none" href="/lichhen">Quay lại</a>{% endif %}
 {% endblock %}
