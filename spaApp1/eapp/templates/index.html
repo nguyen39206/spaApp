@@ -39,8 +39,8 @@
                 <div class="card dich-vu h-100">
                     <div class="card-body d-flex flex-column align-items-start">
                         <h4 class="card-title">{{ p.tenDV }}</h4>
-                        <p class="card-text text-muted">{{ p.moTa }}</p>
-                        <p class="card-text mt-auto text-success fw-bold">{{ "{:,}".format(p.giaDV) }} VNĐ</p>
+                        <p class="card-text text-muted">{{ p.moTa or 'Chưa có mô tả' }} </p>
+                        <p class="card-text mt-auto text-success fw-bold">{{ "{:,.0f}".format(p.giaDV).replace(',', '.') }} VNĐ</p>
                         {% if current_user.is_authenticated and current_user.user_role.name == 'KHACHHANG' %}
                         <a class="btn btn-danger" href="/lichhen?trang=dat&dv={{ p.id }}">Đặt Lịch</a>
                         {% elif not current_user.is_authenticated %}
