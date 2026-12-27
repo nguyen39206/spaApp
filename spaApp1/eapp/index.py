@@ -2,7 +2,7 @@ import math
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from eapp.models import (ThongTinLichHen, TrangThaiLichHen, LichHen, KhachHang, KyThuatVien,
-                         QuyDinh, MaGiamGia, HoaDon, TuChoiLich, PhieuDichVu)
+                         QuyDinh, MaGiamGia, HoaDon, PhieuDichVu)
 from datetime import datetime, timedelta
 
 from flask import render_template, request, redirect, abort, flash
@@ -36,14 +36,10 @@ def xu_ly_loi_lich(ham, trang_chu):
     return redirect(request.full_path if request.method == 'POST' else trang_chu)
 
 
-def ds_lich_tu_choi():
-    return {r.lichHen_id for r in TuChoiLich.query.all()}
-
-
-def hien_lich(template, trang, qd, dsTuChoi, **data):
+def hien_lich(template, trang, qd, **data):
     return render_template(template, role=current_user.user_role,
                            R=UserRoleEnum, TT=TrangThaiLichHen, qd=qd,
-                           tuChoi=dsTuChoi, trang=trang, **data)
+                           trang=trang, **data)
 
 
 def luu_lich(msg, link):
@@ -52,7 +48,7 @@ def luu_lich(msg, link):
     return redirect(link)
 
 
-def loc_lich(query, dsTuChoi):
+def loc_lich(query):
     if request.method == 'POST':
         abort(405)
 
@@ -71,11 +67,8 @@ def loc_lich(query, dsTuChoi):
         query = query.filter(LichHen.kyThuatVien_id == int(request.args['nv']))
 
     tt = request.args.get('tt')
-    if tt == 'TU_CHOI':
-        query = query.filter(LichHen.id.in_(dsTuChoi))
-    elif tt in TrangThaiLichHen.__members__:
-        query = query.filter(LichHen.trangThai == TrangThaiLichHen[tt],
-                             ~LichHen.id.in_(dsTuChoi))
+    if tt in TrangThaiLichHen.__members__:
+        query = query.filter(LichHen.trangThai == TrangThaiLichHen[tt])
 
     return query.order_by(LichHen.thoiGianBatDau.desc()).all()
 
@@ -90,7 +83,7 @@ def lay_lich(query, trang):
     return None
 
 
-def xu_ly_dat_lich(lh, qd, dsTuChoi, trang_chu, template):
+def xu_ly_dat_lich(lh, qd, trang_chu, template):
     # Dùng chung cho lễ tân và khách hàng vì cùng gọi dao.dat_lich().
     role = current_user.user_role
     f = request.form
@@ -123,7 +116,7 @@ def xu_ly_dat_lich(lh, qd, dsTuChoi, trang_chu, template):
     elif lh:
         dsNV = dao.ds_nhan_vien(lh.thoiGianBatDau, lh.thoiGianKetThuc, qd.gioiHan, lh.id)
 
-    return hien_lich(template, 'dat', qd, dsTuChoi, lh=lh,
+    return hien_lich(template, 'dat', qd, lh=lh,
                      dv=dao.load_dichvu_datlich(), dsNV=dsNV)
 
 
@@ -146,30 +139,28 @@ def xu_ly_letan():
     template = 'letan/index.html'
     trang = request.args.get('trang', 'ds')
     qd = dao.quy_dinh()
-    dsTuChoi = ds_lich_tu_choi()
     query = LichHen.query
 
     if trang == 'ds':
-        return hien_lich(template, trang, qd, dsTuChoi,
-                         ds=loc_lich(query, dsTuChoi), nv=KyThuatVien.query.all())
+        return hien_lich(template, trang, qd,
+                         ds=loc_lich(query), nv=KyThuatVien.query.all())
 
     lh = lay_lich(query, trang)
     if trang == 'dat':
-        return xu_ly_dat_lich(lh, qd, dsTuChoi, '/letan', template)
+        return xu_ly_dat_lich(lh, qd, '/letan', template)
 
     if trang == 'xacnhan':
         if lh.trangThai != TrangThaiLichHen.CHO_XAC_NHAN:
             return redirect('/letan?trang=chitiet&id=' + str(lh.id))
         if request.method == 'POST':
             if request.form.get('nut') == 'tuchoi':
-                db.session.add(TuChoiLich(lichHen_id=lh.id))
-                lh.trangThai = TrangThaiLichHen.DA_HUY
+                lh.trangThai = TrangThaiLichHen.TU_CHOI
                 lh.leTan_id = current_user.id
                 return luu_lich('Đã từ chối lịch #' + str(lh.id), '/letan')
             dao.xac_nhan_lich(lh, request.form.get('nv', type=int), current_user.id, qd)
             return luu_lich('Đã xác nhận lịch #' + str(lh.id), '/letan')
         dsNV = dao.ds_nhan_vien(lh.thoiGianBatDau, lh.thoiGianKetThuc, qd.gioiHan, lh.id)
-        return hien_lich(template, trang, qd, dsTuChoi, lh=lh, dsNV=dsNV)
+        return hien_lich(template, trang, qd, lh=lh, dsNV=dsNV)
 
     if trang == 'chitiet':
         if request.method == 'POST':
@@ -178,10 +169,12 @@ def xu_ly_letan():
                 abort(403)
             dao.kiem_tra('dongY' in request.form, 'Vui lòng xác nhận thao tác.')
             if lh.trangThai == TrangThaiLichHen.CHO_XAC_NHAN:
-                db.session.add(TuChoiLich(lichHen_id=lh.id))
-            lh.trangThai, lh.leTan_id = TrangThaiLichHen.DA_HUY, current_user.id
+                lh.trangThai = TrangThaiLichHen.TU_CHOI
+            else:
+                lh.trangThai = TrangThaiLichHen.DA_HUY
+            lh.leTan_id = current_user.id
             return luu_lich('Đã cập nhật trạng thái lịch.', '/letan')
-        return hien_lich(template, trang, qd, dsTuChoi, lh=lh)
+        return hien_lich(template, trang, qd, lh=lh)
 
     abort(403)
 
@@ -200,15 +193,14 @@ def xu_ly_khachhang():
     template = 'khachhang/index.html'
     trang = request.args.get('trang', 'ds')
     qd = dao.quy_dinh()
-    dsTuChoi = ds_lich_tu_choi()
     query = dao.lich_cho_xac_nhan(current_user.id)
 
     if trang == 'ds':
-        return hien_lich(template, trang, qd, dsTuChoi, ds=loc_lich(query, dsTuChoi), nv=[])
+        return hien_lich(template, trang, qd, ds=loc_lich(query), nv=[])
 
     lh = lay_lich(query, trang)
     if trang == 'dat':
-        return xu_ly_dat_lich(lh, qd, dsTuChoi, '/khachhang', template)
+        return xu_ly_dat_lich(lh, qd, '/khachhang', template)
 
     if trang == 'chitiet':
         if request.method == 'POST':
@@ -217,7 +209,7 @@ def xu_ly_khachhang():
             dao.kiem_tra('dongY' in request.form, 'Vui lòng xác nhận hủy lịch.')
             lh.trangThai = TrangThaiLichHen.DA_HUY
             return luu_lich(f'Đã hủy lịch hẹn #{lh.id}.', '/khachhang')
-        return hien_lich(template, trang, qd, dsTuChoi, lh=lh)
+        return hien_lich(template, trang, qd, lh=lh)
 
     abort(403)
 
@@ -236,23 +228,22 @@ def xu_ly_kythuatvien():
     template = 'kythuatvien/index.html'
     trang = request.args.get('trang', 'ds')
     qd = dao.quy_dinh()
-    dsTuChoi = ds_lich_tu_choi()
     query = LichHen.query.filter_by(kyThuatVien_id=current_user.id)
 
     if trang == 'ds':
-        return hien_lich(template, trang, qd, dsTuChoi, ds=loc_lich(query, dsTuChoi), nv=[])
+        return hien_lich(template, trang, qd, ds=loc_lich(query), nv=[])
 
     lh = lay_lich(query, trang)
     if trang == 'chitiet':
         if request.method == 'POST':
             abort(403)
-        return hien_lich(template, trang, qd, dsTuChoi, lh=lh)
+        return hien_lich(template, trang, qd, lh=lh)
 
     if trang == 'phieu':
         if request.method == 'POST':
             dao.lap_phieu(lh, request.form)
             return luu_lich('Đã lưu phiếu dịch vụ.', '/kythuatvien')
-        return hien_lich(template, trang, qd, dsTuChoi, lh=lh)
+        return hien_lich(template, trang, qd, lh=lh)
 
     abort(403)
 
@@ -271,28 +262,27 @@ def xu_ly_thungan():
     template = 'thungan/index.html'
     trang = request.args.get('trang', 'ds')
     qd = dao.quy_dinh()
-    dsTuChoi = ds_lich_tu_choi()
     query = LichHen.query.filter(LichHen.trangThai == TrangThaiLichHen.HOAN_THANH,
                                 LichHen.chiTietLichHen.any())
 
     if trang == 'ds':
-        ds = [lh for lh in loc_lich(query, dsTuChoi) if dao.phieu_day_du(lh)]
+        ds = [lh for lh in loc_lich(query) if dao.phieu_day_du(lh)]
         if request.args.get('thanhtoan') == 'cho':
             ds = [lh for lh in ds if not lh.hoaDon]
         elif request.args.get('thanhtoan') == 'xong':
             ds = [lh for lh in ds if lh.hoaDon]
-        return hien_lich(template, trang, qd, dsTuChoi, ds=ds, nv=[])
+        return hien_lich(template, trang, qd, ds=ds, nv=[])
 
     lh = lay_lich(query, trang)
 
     if trang == 'chitiet':
         if request.method == 'POST':
             abort(403)
-        return hien_lich(template, trang, qd, dsTuChoi, lh=lh)
+        return hien_lich(template, trang, qd, lh=lh)
 
     if trang == 'hoadon':
         if lh.hoaDon:
-            return hien_lich(template, trang, qd, dsTuChoi, lh=lh, hd=lh.hoaDon[0])
+            return hien_lich(template, trang, qd, lh=lh, hd=lh.hoaDon[0])
 
         f = request.form
         code = f.get('ma', '').strip().upper()
@@ -306,7 +296,7 @@ def xu_ly_thungan():
             db.session.add(hd)
             return luu_lich('Đã thanh toán.', request.full_path)
 
-        return hien_lich(template, trang, qd, dsTuChoi, lh=lh, hd=hd)
+        return hien_lich(template, trang, qd, lh=lh, hd=hd)
 
     abort(403)
 
@@ -335,8 +325,10 @@ def xu_ly_thongke():
         for dong in p.chiTiet:
             ten = dong.chiTietLichHen.dichVu.tenDV
             thongKe[ten] = thongKe.get(ten, 0) + 1
-    return render_template('admin/index.html', baoCaoThang=True, thang=thang,
-                           doanhThu=sum(h.tongTien for h in ds), thongKe=thongKe)
+    from eapp.admin import admin
+    stats = [(i, ten, count) for i, (ten, count) in enumerate(thongKe.items(), 1)]
+    return admin.index_view.render('admin/index.html', stats=stats, thang=thang,
+                                   doanhThu=sum(h.tongTien for h in ds))
 
 
 # --- Tương thích URL /lichhen cũ ---

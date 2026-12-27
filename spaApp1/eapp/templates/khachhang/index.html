@@ -5,7 +5,7 @@
 {% set tt = {'CHO_XAC_NHAN':'Chờ xác nhận', 'DA_XAC_NHAN':'Đã xác nhận', 'DANG_THUC_HIEN':'Đang thực hiện', 'HOAN_THANH':'Hoàn thành', 'DA_HUY':'Đã hủy', 'TU_CHOI':'Đã từ chối'} %}
 {% macro tien(n) %}{{ '{:,.2f}'.format(n).removesuffix('.00') }} đ{% endmacro %}
 {% macro trangThai(l) %}
-{% set st = 'TU_CHOI' if l.id in tuChoi else l.trangThai.name %}
+{% set st = l.trangThai.name %}
 {% set mau = {'CHO_XAC_NHAN':'bg-warning text-dark', 'DA_XAC_NHAN':'bg-primary', 'DANG_THUC_HIEN':'bg-info text-dark', 'HOAN_THANH':'bg-success', 'DA_HUY':'bg-secondary', 'TU_CHOI':'bg-danger'} %}
 <span class="badge {{ mau[st] }}">{{ tt[st] }}</span>
 {% endmacro %}

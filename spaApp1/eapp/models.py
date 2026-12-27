@@ -27,6 +27,7 @@ class TrangThaiLichHen(RoleEnum):
     DANG_THUC_HIEN = 3
     HOAN_THANH = 4
     DA_HUY = 5
+    TU_CHOI = 6
 
 
 class HinhThucDat(RoleEnum):
@@ -221,7 +222,7 @@ class ChiTietHoaDon(BaseModel):
 
 if __name__ == '__main__':
     with app.app_context():
-        #db.drop_all()
+        db.drop_all()
         db.create_all()
 
 

@@ -5,16 +5,25 @@
 <div class="my-3">
     <h3 style="color: #52796f;">Quản trị hệ thống</h3>
     <p class="text-muted">Xin chào {{ current_user.username }}!</p>
-    <a class="btn btn-success mb-3" href="/lichhen">Thống kê theo tháng</a>
+    {% if thang %}
+    <form method="get" class="mb-3">
+        <input type="month" name="thang" value="{{ thang }}" required>
+        <button class="btn btn-success">Thống kê theo tháng</button>
+        <a href="/admin/">Tổng quan</a>
+    </form>
+    <p>Doanh thu tháng {{ thang }}: {{ "{:,.0f}".format(doanhThu) }} đ</p>
+    {% else %}
+    <a class="btn btn-success mb-3" href="/admin/thongke">Thống kê theo tháng</a>
+    {% endif %}
 </div>
 <div class="row">
     <div class="col-md-6 mb-3">
         <div class="card">
             <div class="card-body">
-                <h5>Số dịch vụ theo danh mục</h5>
+                <h5>{{ 'Lượt sử dụng dịch vụ' if thang else 'Số dịch vụ theo danh mục' }}</h5>
                 <div class="table-responsive">
                     <table class="table table-striped">
-                        <tr><th>ID</th><th>Tên danh mục</th><th>Số lượng</th></tr>
+                        <tr><th>{{ 'STT' if thang else 'ID' }}</th><th>{{ 'Tên dịch vụ' if thang else 'Tên danh mục' }}</th><th>Số lượng</th></tr>
                         {% for s in stats %}
                         <tr><td>{{ s[0] }}</td><td>{{ s[1] }}</td><td>{{ s[2] }}</td></tr>
                         {% else %}
@@ -37,21 +46,19 @@
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/draw.js') }}"></script>
 <script>
-    const labels = {{ stats|map(attribute=1)|list|tojson }};
-    const data = {{ stats|map(attribute=2)|list|tojson }};
-    new Chart(document.getElementById('myChart'), {
-        type: 'doughnut',
-        data: {
-            labels: labels,
-            datasets: [{
-                data: data,
-                backgroundColor: ['#52796f', '#91b3a2', '#d5b78f', '#8fa5b1', '#cbdbd4', '#769b84'],
-                borderWidth: 1
-            }]
-        },
-        options: { responsive: true, maintainAspectRatio: false }
-    });
+  let data = [];
+  let labels = [];
+
+  {% for s in stats %}
+  data.push({{ s[2] }});
+  labels.push('{{ s[1] }}');
+  {% endfor %}
+
+  window.onload = function() {
+    drawChart(data, labels, 'Số lượng sản phẩm');
+  }
 </script>
 {% else %}
 <div class="row justify-content-center my-4">
