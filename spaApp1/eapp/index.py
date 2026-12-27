@@ -430,12 +430,20 @@ def register_view():
 
 @app.route('/register', methods=['POST'])
 def register_process():
-    password = request.form.get('password')
-    confirm = request.form.get('confirm')
+    name = request.form.get('name', '').strip()
+    username = request.form.get('username', '').strip()
+    password = request.form.get('password', '')
+    confirm = request.form.get('confirm', '')
 
-    err_msg=None
-    if password != confirm or not password or not confirm:
-        err_msg = "Mật khẩu không khớp"
+    err_msg = None
+    if not name or not username:
+        err_msg = 'Vui lòng nhập họ tên và tên đăng nhập.'
+    elif len(name) > 50 or len(username) > 50:
+        err_msg = 'Họ tên và tên đăng nhập tối đa 50 ký tự.'
+    elif len(password.strip()) < 6:
+        err_msg = 'Mật khẩu phải có ít nhất 6 ký tự.'
+    elif password != confirm:
+        err_msg = 'Mật khẩu không khớp'
     else:
         data = request.form.copy()
         del data['confirm']
