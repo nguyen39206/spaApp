@@ -2,7 +2,7 @@ import math
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from eapp.models import (ThongTinLichHen, TrangThaiLichHen, LichHen, KhachHang, KyThuatVien,
-                         QuyDinh, MaGiamGia, HoaDon, PhieuDichVu)
+                         QuyDinh, MaGiamGia)
 from datetime import datetime, timedelta
 
 from flask import render_template, request, redirect, abort, flash
@@ -312,22 +312,10 @@ def thongke():
 
 def xu_ly_thongke():
     thang = request.args.get('thang') or date.today().strftime('%Y-%m')
-    dau = datetime.strptime(thang, '%Y-%m')
-    cuoi = (dau + timedelta(days=32)).replace(day=1)
-    ds = HoaDon.query.filter(HoaDon.ngayLap >= dau, HoaDon.ngayLap < cuoi,
-                             HoaDon.trangThai == 'DA_THANH_TOAN').all()
-    thongKe = {}
-    phieu = PhieuDichVu.query.join(PhieuDichVu.lichHen).filter(
-        LichHen.trangThai == TrangThaiLichHen.HOAN_THANH,
-        PhieuDichVu.ngayLap >= dau, PhieuDichVu.ngayLap < cuoi).all()
-    for p in phieu:
-        for dong in p.chiTiet:
-            ten = dong.chiTietLichHen.dichVu.tenDV
-            thongKe[ten] = thongKe.get(ten, 0) + 1
+    stats, doanhThu = dao.thong_ke_thang(thang)
     from eapp.admin import admin
-    stats = [(i, ten, count) for i, (ten, count) in enumerate(thongKe.items(), 1)]
     return admin.index_view.render('admin/index.html', stats=stats, thang=thang,
-                                   doanhThu=sum(h.tongTien for h in ds))
+                                   doanhThu=doanhThu)
 
 
 # --- Tương thích URL /lichhen cũ ---

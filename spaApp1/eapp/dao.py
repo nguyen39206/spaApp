@@ -46,6 +46,22 @@ def authenticate(username,password):
 def get_user_by_id(user_id):
     return NguoiDung.query.get(user_id)
 
+def thong_ke_thang(thang):
+    dau = datetime.strptime(thang, '%Y-%m')
+    cuoi = (dau + timedelta(days=32)).replace(day=1)
+    ds = HoaDon.query.filter(HoaDon.ngayLap >= dau, HoaDon.ngayLap < cuoi,
+                             HoaDon.trangThai == 'DA_THANH_TOAN').all()
+    thongKe = {}
+    phieu = PhieuDichVu.query.join(PhieuDichVu.lichHen).filter(
+        LichHen.trangThai == TrangThaiLichHen.HOAN_THANH,
+        PhieuDichVu.ngayLap >= dau, PhieuDichVu.ngayLap < cuoi).all()
+    for p in phieu:
+        for dong in p.chiTiet:
+            ten = dong.chiTietLichHen.dichVu.tenDV
+            thongKe[ten] = thongKe.get(ten, 0) + 1
+    stats = [(i, ten, count) for i, (ten, count) in enumerate(thongKe.items(), 1)]
+    return stats, sum(h.tongTien for h in ds)
+
 def count_dichvu_by_cate():
     return (db.session.query(Category.id,Category.name,func.count(DichVu.id))
             .join(DichVu,DichVu.category_id == Category.id, isouter=True).group_by(Category.id).all())
