@@ -209,25 +209,29 @@ def phieu_day_du(lh):
     }
 
 
-def tinh_tien(lh, ma, qd, luu=False):
+def tinh_tien(lh, form, qd, luu=False):
     kiem_tra(lh.trangThai == TrangThaiLichHen.HOAN_THANH and phieu_day_du(lh),
              'Cần hoàn thành lịch và lập đủ chi tiết phiếu dịch vụ.')
     kiem_tra(not lh.hoaDon, 'Lịch đã thanh toán.')
-    giam = 0
-    if ma:
+    ma_theo_dong = {dong.id: form.get(f'ma_{dong.id}', '').strip().upper()
+                    for dong in lh.phieuDichVu.chiTiet}
+    ds_ma = {}
+    for ma in sorted(set(ma_theo_dong.values()) - {''}):
         query = MaGiamGia.query.filter_by(ma=ma, trangThai=True)
         m = query.with_for_update().first() if luu else query.first()
         kiem_tra(qd.choGiam and m and m.hanDung >= date.today(), 'Mã không hợp lệ, hết hạn hoặc đang tắt.')
         kiem_tra(0 < m.tyLe <= min(20, qd.giamToiDa), 'Mức giảm vượt quy định.')
-        giam = m.tyLe
-    hd = HoaDon(lichHen_id=lh.id, maGiam=ma, tongTienDV=0, tienGiam=0, tienVAT=0, tongTien=0)
+        ds_ma[ma] = m
+    hd = HoaDon(lichHen_id=lh.id, tongTienDV=0, tienGiam=0, tienVAT=0, tongTien=0)
     for dong in lh.phieuDichVu.chiTiet:
+        m = ds_ma.get(ma_theo_dong.get(dong.id))
+        giam = m.tyLe if m else 0
         gia = dong.giaDV
         tienGiam = (gia * giam / 100).quantize(Decimal('0.01'), ROUND_HALF_UP)
         vat = ((gia - tienGiam) * qd.vat / 100).quantize(Decimal('0.01'), ROUND_HALF_UP)
         tien = gia - tienGiam + vat
         hd.chiTiet.append(ChiTietHoaDon(chiTietPhieu_id=dong.id, tenDV=dong.chiTietLichHen.dichVu.tenDV, donGia=gia,
-                                        tyLeGiam=giam, tyLeVAT=qd.vat, tienGiam=tienGiam,
+                                        maGiamGia=m, tyLeGiam=giam, tyLeVAT=qd.vat, tienGiam=tienGiam,
                                         tienVAT=vat, thanhTien=tien))
         hd.tongTienDV += gia
         hd.tienGiam += tienGiam

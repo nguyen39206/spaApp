@@ -95,13 +95,10 @@
     hd.ngayLap.strftime('%d/%m/%Y %H:%M') }}</p>
 <button type="button" class="btn btn-outline-success btn-sm d-print-none" onclick="window.print()">In hóa đơn</button>
 {% else %}
-<form method="post" class="d-flex gap-2 my-3 d-print-none"><input class="form-control w-auto" name="ma"
-                                                                  value="{{ hd.maGiam or '' }}"
-                                                                  placeholder="Mã giảm giá">
+<form method="post" id="ma-dich-vu" class="d-flex gap-2 my-3 d-print-none">
     <button class="btn btn-outline-success">Áp dụng mã</button>
 </form>
 {% endif %}
-{% if hd.maGiam %}<p>Mã giảm giá: {{ hd.maGiam }}</p>{% endif %}
 <div class="card shadow-sm my-3">
     <div class="table-responsive">
         <table class="table align-middle mb-0">
@@ -114,7 +111,16 @@
             </tr>
             {% for ct in hd.chiTiet %}
             <tr>
-                <td>{{ ct.tenDV }}</td>
+                <td>{{ ct.tenDV }}
+                    {% if not hd.id %}
+                    <input form="ma-dich-vu" class="form-control form-control-sm mt-1"
+                           name="ma_{{ ct.chiTietPhieu_id }}" maxlength="30"
+                           aria-label="Mã giảm giá cho {{ ct.tenDV }}" placeholder="Mã giảm giá"
+                           value="{{ ct.maGiamGia.ma if ct.maGiamGia else '' }}">
+                    {% elif ct.maGiamGia %}
+                    <small class="d-block">Mã giảm giá: {{ ct.maGiamGia.ma }}</small>
+                    {% endif %}
+                </td>
                 <td>{{ tien(ct.donGia) }}</td>
                 <td>{{ ct.tyLeGiam }}% · {{ tien(ct.tienGiam) }}</td>
                 <td>{{ ct.tyLeVAT }}% · {{ tien(ct.tienVAT) }}</td>
@@ -132,11 +138,8 @@
     </div>
 </div>
 {% if not hd.id %}
-<form method="post" class="d-print-none"><input type="hidden" name="ma" value="{{ hd.maGiam }}"><input type="hidden"
-                                                                                                       name="tong"
-                                                                                                       value="{{ '%.2f'|format(hd.tongTien) }}">
-    <button class="btn btn-success" name="nut" value="tra">Xác nhận đã nhận tiền</button>
-</form>
+<input form="ma-dich-vu" type="hidden" name="tong" value="{{ '%.2f'|format(hd.tongTien) }}">
+<button form="ma-dich-vu" class="btn btn-success d-print-none" name="nut" value="tra">Xác nhận đã nhận tiền</button>
 {% endif %}
 
 <a class="btn btn-outline-secondary my-3 d-print-none" href="/thungan">Quay lại</a>

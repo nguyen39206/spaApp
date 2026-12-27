@@ -171,6 +171,8 @@ class MaGiamGia(BaseModel):
     tyLe = Column(Integer, nullable=False)
     hanDung = Column(Date, nullable=False)
     trangThai = Column(Boolean, default=True)
+    chiTietHoaDon = relationship('ChiTietHoaDon', backref='maGiamGia', passive_deletes='all',
+                                 sync_backref=False)
 
 
 class PhieuDichVu(BaseModel):
@@ -196,7 +198,6 @@ class HoaDon(BaseModel):
     thuNgan_id = Column(Integer, ForeignKey(NhanVien.id), nullable=False)
     ngayLap = Column(DateTime, default=datetime.now, nullable=False)
     trangThai = Column(String(30), default='DA_THANH_TOAN')
-    maGiam = Column(String(30))
     tongTienDV = Column(DECIMAL(16, 2), nullable=False)
     tienGiam = Column(DECIMAL(16, 2), nullable=False)
     tienVAT = Column(DECIMAL(16, 2), nullable=False)
@@ -205,6 +206,7 @@ class HoaDon(BaseModel):
 
 
 class ChiTietHoaDon(BaseModel):
+    maGiamGia_id = Column(Integer, ForeignKey(MaGiamGia.id), nullable=True)
     hoaDon_id = Column(Integer, ForeignKey(HoaDon.id), nullable=False)
     chiTietPhieu_id = Column(Integer, ForeignKey(ChiTietPhieuDichVu.id), unique=True, nullable=False)
     tenDV = Column(String(50), nullable=False)

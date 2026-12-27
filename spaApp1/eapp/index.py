@@ -285,9 +285,8 @@ def xu_ly_thungan():
             return hien_lich(template, trang, qd, lh=lh, hd=lh.hoaDon[0])
 
         f = request.form
-        code = f.get('ma', '').strip().upper()
         tra = f.get('nut') == 'tra'
-        hd = dao.tinh_tien(lh, code, qd, tra)
+        hd = dao.tinh_tien(lh, f, qd, tra)
 
         if tra:
             dao.kiem_tra(f.get('tong') == format(hd.tongTien, '.2f'),

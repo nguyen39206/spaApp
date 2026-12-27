@@ -557,7 +557,6 @@ if __name__ == '__main__':
             thuNgan_id=tn1.id,
             ngayLap=pdv1.ngayLap + timedelta(minutes=5),
             trangThai='DA_THANH_TOAN',
-            maGiam='SPA10',
             tongTienDV=600000,
             tienGiam=60000,
             tienVAT=54000,
@@ -572,6 +571,7 @@ if __name__ == '__main__':
         # ==========================================
 
         cthd1 = ChiTietHoaDon(
+            maGiamGia_id=mg1.id,
             hoaDon_id=hd1.id,
             chiTietPhieu_id=ctp1.id,
             tenDV=dv3.tenDV,
@@ -584,6 +584,7 @@ if __name__ == '__main__':
         )
 
         cthd2 = ChiTietHoaDon(
+            maGiamGia_id=mg1.id,
             hoaDon_id=hd1.id,
             chiTietPhieu_id=ctp2.id,
             tenDV=dv1.tenDV,

@@ -75,8 +75,15 @@ class NhanVienView(KhachHangView):
 
 class HoaDonView(ReadOnlyView):
     column_list = ['id', 'lichHen_id', 'ngayLap', 'tongTien', 'trangThai']
-    column_details_list = column_list + ['thuNgan_id', 'tongTienDV', 'maGiam',
+    column_details_list = column_list + ['thuNgan_id', 'tongTienDV', 'chiTiet',
                                          'tienGiam', 'tienVAT']
+
+    def hien_ma_giam(view, context, model, name):
+        return '; '.join(f'{ct.tenDV}: {ct.maGiamGia.ma} ({ct.tyLeGiam}%)'
+                         for ct in model.chiTiet if ct.maGiamGia) or '—'
+
+    column_labels = {'chiTiet': 'Mã giảm theo dịch vụ'}
+    column_formatters_detail = {'chiTiet': hien_ma_giam}
     column_filters = ['ngayLap', 'trangThai', 'lichHen_id']
     column_default_sort = ('ngayLap', True)
 
