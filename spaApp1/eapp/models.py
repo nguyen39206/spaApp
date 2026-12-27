@@ -11,6 +11,7 @@ class BaseModel(db.Model):
     __abstract__ = True
     id = Column(Integer, primary_key=True,autoincrement=True)
 
+
 class UserRoleEnum(RoleEnum):
     ADMIN = 1
     KHACHHANG = 2
@@ -18,6 +19,7 @@ class UserRoleEnum(RoleEnum):
     KYTHUATVIEN = 4
     THUNGAN = 5
     QUANLY = 6
+
 
 class TrangThaiLichHen(RoleEnum):
     CHO_XAC_NHAN = 1
@@ -27,17 +29,16 @@ class TrangThaiLichHen(RoleEnum):
     DA_HUY = 5
     TU_CHOI = 6
 
+
 class HinhThucDat(RoleEnum):
     TRUC_TIEP = 1
     TRUC_TUYEN = 2
 
 
-
-
-
 class Category(BaseModel):
     name = Column(String(50), nullable=False,unique=True)
     dichVu =  relationship('DichVu', backref='category', lazy=True)
+
 
 class NguoiDung(BaseModel, UserMixin):
     name = Column(String(50), nullable=False)
@@ -55,10 +56,12 @@ class NguoiDung(BaseModel, UserMixin):
     def __str__(self):
         return self.name
 
+
 class AdminUser(NguoiDung):
     __mapper_args__ = {
         'polymorphic_identity': UserRoleEnum.ADMIN
     }
+
 
 class KhachHang(NguoiDung):
     id = Column(Integer, ForeignKey(NguoiDung.id), primary_key=True)
@@ -68,6 +71,7 @@ class KhachHang(NguoiDung):
     __mapper_args__ = {
         'polymorphic_identity': UserRoleEnum.KHACHHANG
     }
+
 
 class NhanVien(NguoiDung):
     id = Column(Integer, ForeignKey(NguoiDung.id), primary_key=True)
@@ -79,6 +83,8 @@ class NhanVien(NguoiDung):
     __mapper_args__ = {
         'polymorphic_abstract': True
     }
+
+
 class LeTan(NhanVien):
     lichHenDaLap = relationship('LichHen',
                                 foreign_keys='LichHen.leTan_id',
@@ -87,7 +93,6 @@ class LeTan(NhanVien):
         'polymorphic_identity': UserRoleEnum.LETAN
     }
 
-#
 
 class KyThuatVien(NhanVien):
     lichHenDuocGiao = relationship('LichHen',
@@ -99,18 +104,17 @@ class KyThuatVien(NhanVien):
     }
 
 
-
 class ThuNgan(NhanVien):
     __mapper_args__ = {
         'polymorphic_identity': UserRoleEnum.THUNGAN
     }
 
 
-
 class QuanLy(NhanVien):
     __mapper_args__ = {
         'polymorphic_identity': UserRoleEnum.QUANLY
     }
+
 
 class DichVu(BaseModel):
 
@@ -152,8 +156,6 @@ class ThongTinLichHen(BaseModel):
     hoTen = Column(String(50), nullable=False)
     soDienThoai = Column(String(15), nullable=False)
     ghiChu = Column(Text)
-
-
 LichHen.thongTin = relationship(ThongTinLichHen, uselist=False, cascade='all, delete-orphan')
 
 
