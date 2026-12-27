@@ -90,7 +90,7 @@
         {{ lh.thoiGianBatDau.strftime('%d/%m/%Y %H:%M') }} – {{ lh.thoiGianKetThuc.strftime('%H:%M') }}</p>
 </div>
 
-<h3 class="text-spa">Hóa đơn{{ '#' ~ hd.id if hd.id else 'dự kiến' }}</h3>
+<h3 class="text-spa">Hóa đơn {{ '#' ~ hd.id if hd.id else 'dự kiến' }}</h3>
 {% if hd.id %}<p class="text-muted"><span class="badge bg-success">Đã thanh toán</span> · {{
     hd.ngayLap.strftime('%d/%m/%Y %H:%M') }}</p>
 <button type="button" class="btn btn-outline-success btn-sm d-print-none" onclick="window.print()">In hóa đơn</button>
