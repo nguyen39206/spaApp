@@ -196,6 +196,7 @@ def dat_lich(form, user, lh, qd, xem=False):
 def lap_phieu(lh, form):
     kiem_tra(lh.trangThai in (TrangThaiLichHen.DA_XAC_NHAN, TrangThaiLichHen.DANG_THUC_HIEN) and lh.chiTietLichHen,
              'Lịch không đủ điều kiện lập phiếu.')
+    kiem_tra(lh.thoiGianBatDau.date() <= date.today(), 'Chưa tới ngày hẹn nên chưa thể lập phiếu.')
     tt = form.get('trangThai')
     kiem_tra(tt in ('DANG_THUC_HIEN', 'HOAN_THANH'), 'Chọn trạng thái thực hiện.')
     phieu = lh.phieuDichVu
