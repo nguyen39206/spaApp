@@ -22,8 +22,8 @@
 <div class="mx-auto my-4" style="max-width: 860px">
 {% if trang == 'dat' %}
     {% set chon = request.form.getlist('dv')|map('int')|list if request.method == 'POST' else lh.chiTietLichHen|map(attribute='dichVu_id')|list if lh else request.args.getlist('dv')|map('int')|list %}
-    <h3 class="text-success">{{ 'Chỉnh sửa lịch hẹn #' ~ lh.id if lh else 'Thêm lịch hẹn mới' }}</h3>
-    <form method="post" class="card card-body">
+    <h3 class="text-spa">{{ 'Chỉnh sửa lịch hẹn #' ~ lh.id if lh else 'Thêm lịch hẹn mới' }}</h3>
+    <form method="post" class="card card-body p-4 shadow-sm rounded-3">
         <div class="row g-3">
             <div class="col-md-6">
                 <label for="ten" class="form-label">Họ tên khách hàng</label>
@@ -81,9 +81,9 @@
         </div>
         <div class="text-end mt-4">
             {% if lh %}
-            <a class="btn btn-secondary" href="?trang=chitiet&id={{ lh.id }}">Bỏ qua</a>
+            <a class="btn btn-outline-secondary" href="?trang=chitiet&id={{ lh.id }}">Bỏ qua</a>
             {% else %}
-            <a class="btn btn-secondary" href="/lichhen">Hủy</a>
+            <a class="btn btn-outline-secondary" href="{{ request.path }}">Hủy</a>
             {% endif %}
             {% if role == R.KHACHHANG %}
             <button class="btn btn-success">Gửi yêu cầu đặt lịch</button>
@@ -94,11 +94,11 @@
     </form>
 {% else %}
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3 class="text-success">{{ 'Xác nhận lịch hẹn' if trang == 'xacnhan' else 'Chi tiết lịch hẹn' }}</h3>
-        <span class="badge bg-secondary">{{ trangThai(lh) }}</span>
+        <h3 class="text-spa">{{ 'Xác nhận lịch hẹn' if trang == 'xacnhan' else 'Chi tiết lịch hẹn' }}</h3>
+        {{ trangThai(lh) }}
     </div>
-    <div class="card card-body">
-        <dl class="row">
+    <div class="card card-body p-4 shadow-sm rounded-3">
+        <dl class="row mb-3">
             <dt class="col-sm-4">Mã lịch hẹn</dt><dd class="col-sm-8">LH{{ '%03d'|format(lh.id) }}</dd>
             <dt class="col-sm-4">Khách hàng</dt><dd class="col-sm-8">{{ ten }} · {{ sdt or 'Chưa có số điện thoại' }}</dd>
             <dt class="col-sm-4">Dịch vụ</dt>
@@ -114,14 +114,14 @@
         <form method="post">
             {{ nhanVien(dsNV) }}
             <div class="mt-3">
-                <a href="/lichhen" class="btn btn-secondary">Quay lại</a>
+                <a href="{{ request.path }}" class="btn btn-outline-secondary">Quay lại</a>
                 <button class="btn btn-danger" name="nut" value="tuchoi" formnovalidate>Từ chối</button>
                 <button class="btn btn-success" name="nut" value="xacnhan" {% if not dsNV|rejectattr('2')|list %}disabled{% endif %}>Xác nhận lịch hẹn</button>
             </div>
         </form>
         {% else %}
         <div>
-            <a href="/lichhen" class="btn btn-secondary">Quay lại</a>
+            <a href="{{ request.path }}" class="btn btn-outline-secondary">Quay lại</a>
             {% if role == R.LETAN and lh.trangThai == TT.DA_XAC_NHAN %}
             <a class="btn btn-success" href="?trang=dat&id={{ lh.id }}">Chỉnh sửa</a>
             {% endif %}
@@ -129,7 +129,7 @@
             <details id="huyLich" class="mt-3" {% if request.args.get('huy') == '1' %}open{% endif %}>
                 <summary class="btn btn-outline-danger">Hủy lịch hẹn</summary>
                 <form method="post" class="mt-2">
-                    <label><input type="checkbox" name="dongY" required> Xác nhận hủy lịch này</label>
+                    <label><input class="form-check-input" type="checkbox" name="dongY" required> Xác nhận hủy lịch này</label>
                     <button class="btn btn-danger">Đồng ý hủy</button>
                 </form>
             </details>

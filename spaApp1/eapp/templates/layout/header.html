@@ -1,10 +1,8 @@
-
-<nav class="navbar navbar-expand-lg bg-white border-bottom shadow-sm px-3 py-2">
+<nav class="navbar navbar-expand-lg navbar-light bg-light border-bottom py-2">
     <div class="container-fluid">
 
-        <a class="navbar-brand fw-bold" href="/" style="color: #52796f;">
-            <i class="bi bi-flower1 text-spa fs-4"></i>
-            <strong class="text-spa">SPA MANAGEMENT</strong>
+        <a class="navbar-brand fw-bold text-success" href="/">
+            SPA Management
         </a>
 
         <button class="navbar-toggler" type="button"
@@ -13,150 +11,83 @@
             <span class="navbar-toggler-icon"></span>
         </button>
 
-        <div class="collapse navbar-collapse " id="collapsibleNavbar" >
-            {% if not nhanVien and Categories is defined %}
-
+        <div class="collapse navbar-collapse" id="collapsibleNavbar">
             <ul class="navbar-nav me-auto">
+                {% if Categories is defined and
+                (not current_user.is_authenticated or current_user.user_role.name == 'KHACHHANG') %}
                 <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle border rounded px-3"
+                       href="#" data-bs-toggle="dropdown">
+                        Danh mục
+                    </a>
 
-                    <button class="btn dropdown-toggle rounded-3 px-4 "
-                            style="background-color: #e8f0ec; color: #52796f;"
-                            type="button"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false">
-                        Dịch vụ
-                    </button>
-
-                    <ul class="dropdown-menu shadow rounded-3 border-0 p-2 mt-2"
-                        style="min-width: 230px;">
-
+                    <ul class="dropdown-menu">
                         <li>
-                            <a class="dropdown-item rounded-3 py-2 fw-semibold text-success"
-                               href="/">
-                                Tất cả dịch vụ
-                            </a>
+                            <a class="dropdown-item" href="/">Tất cả dịch vụ</a>
                         </li>
 
-                        <li><hr class="dropdown-divider"></li>
-
                         {% for c in Categories %}
-                            <li>
-                                <a class="dropdown-item rounded-3 py-2
-                                   {{ 'bg-spa-light text-spa fw-semibold'
-                                      if request.args.get('category_id') == c.id|string
-                                      else 'text-dark' }}"
-                                   href="/?category_id={{ c.id }}">
-                                    {{ c.name }}
-                                    {% if request.args.get('category_id') == c.id|string %}
-                                        <span class="float-end">✓</span>
-                                    {% endif %}
-                                </a>
-                            </li>
+                        <li>
+                            <a class="dropdown-item" href="/?category_id={{ c.id }}">
+                                {{ c.name }}
+                            </a>
+                        </li>
                         {% endfor %}
                     </ul>
                 </li>
-            </ul>
 
-            {% endif %}
-            <form method="get" action="/" class="d-flex ms-auto me-lg-3 my-2 ">
-                <input class="form-control form-control-sm rounded-pill px-3 me-2"
-                       type="text"
-                       placeholder="Tìm kiếm dịch vụ..."
-                       name="kw"
-                       value="{{ request.args.get('kw', '') }}">
-
-                <button class="btn btn-sm btn-success rounded-pill px-3"
-                        style="background-color: #e8f0ec; color: #52796f;"
-                        type="submit">
-                    Tìm
-                </button>
-            </form>
-
-            <ul class="navbar-nav align-items-lg-center gap-2">
-
-                {% if current_user.is_authenticated and current_user.user_role.name == 'KHACHHANG' %}
-                {% set lichCho = lich_cho_cua_toi() %}
-
-                <li class="nav-item dropdown">
-                     <a class="btn btn-light border rounded-pill" href="/lichhen" aria-label="Lịch hẹn">
-                        📅
-                        <span id="soLichHen" class="badge bg-danger rounded-pill" aria-live="polite">
-                            {{ lichCho|length }}
-                        </span>
-                     </a>
-                </li>
-
-                <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
-
-                {% else %}
-
-                <li class="nav-item">
-                    <a class="btn btn-light border rounded-pill" href="/lichhen">
-                        📅
-                    </a>
-                </li>
                 {% endif %}
-                {% if current_user.is_authenticated %}
+            </ul>
+            <form method="get" action="/" class="d-flex me-lg-3 my-2">
+                <input class="form-control me-2" type="text"
+                       placeholder="Tìm kiếm dịch vụ..." name="kw"
+                       value="{{ request.args.get('kw', '') }}">
+                <button class="btn btn-outline-success">Tìm</button>
+            </form>
+            <ul class="navbar-nav align-items-lg-center gap-2">
+                <li class="nav-item">
+                    <a class="nav-link border rounded px-3" href="/lichhen">
+                        📅
 
-                <li class="nav-item dropdown">
+                        {% if current_user.is_authenticated
+                        and current_user.user_role.name == 'KHACHHANG' %}
 
-                    <button class="btn btn-light border rounded-pill dropdown-toggle
-                                   d-flex align-items-center gap-2 px-3 py-1"
-                            type="button"
-                            data-bs-toggle="dropdown">
-                        {% if current_user.avatar %}
-                        <img src="{{ current_user.avatar }}"
-                             width="32"
-                             height="32"
-                             class="rounded-circle"
-                             style="object-fit: cover;"
-                             alt="Avatar">
-                        {% else %}
-                        <span class="rounded-circle bg-success text-white
-                                     d-flex align-items-center justify-content-center"
-                              style="width: 32px; height: 32px;">
-                            {{ current_user.name[0]|upper }}
+                        <span id="soLichHen" class="badge bg-danger">
+                            {{ lich_cho_cua_toi()|length }}
                         </span>
 
                         {% endif %}
+                    </a>
+                </li>
+                {% if current_user.is_authenticated %}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle text-dark border rounded px-3"
+                       href="#" data-bs-toggle="dropdown">
 
-                        <span class="small fw-semibold">
-                            Chào, {{ current_user.name }}
-                        </span>
-                    </button>
+                        {% if current_user.avatar %}
+                        <img src="{{ current_user.avatar }}"
+                             width="28" height="28" class="rounded-circle">
+                        {% endif %}
 
-                    <ul class="dropdown-menu dropdown-menu-end shadow-sm rounded-3">
+                        Chào, {{ current_user.name }}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
                         <li>
-                            <span class="dropdown-item-text text-muted small">
-                                {{ current_user.username }}
-                            </span>
-                        </li>
-                        <li><hr class="dropdown-divider"></li>
-
-                        <li>
-                            <a class="dropdown-item text-danger"
-                               href="/logout"
-                               onclick="return confirm('Bạn có muốn đăng xuất không?')">
+                            <a class="dropdown-item text-danger" href="/logout">
                                 Đăng xuất
                             </a>
                         </li>
                     </ul>
                 </li>
-
                 {% else %}
-
                 <li class="nav-item">
-                    <a class="btn btn-sm btn-outline-secondary rounded-pill px-3"
-                       href="/register">
-                        Đăng ký
+                    <a class="btn btn-outline-success" href="/login">
+                        Đăng nhập
                     </a>
                 </li>
-
                 <li class="nav-item">
-                    <a class="btn btn-sm btn-success rounded-pill px-3"
-                       style="background-color: #52796f; border-color: #52796f;"
-                       href="/login?next=/">
-                        Đăng nhập
+                    <a class="btn btn-success" href="/register">
+                        Đăng ký
                     </a>
                 </li>
                 {% endif %}
@@ -165,3 +96,6 @@
     </div>
 </nav>
 
+{% if current_user.is_authenticated and current_user.user_role.name == 'KHACHHANG' %}
+<script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endif %}

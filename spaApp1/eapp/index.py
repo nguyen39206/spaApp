@@ -18,8 +18,6 @@ from eapp import app,dao,login,db
 def index():
     dichvu = dao.load_dichvu(kw = request.args.get('kw'),page = int(request.args.get('page',1)),id = request.args.get('category_id'))
     page_size = app.config['PAGE_SIZE']
-
-
     return render_template('index.html',Categories = dao.load_category(),DichVu = dichvu,pages= math.ceil(dao.dichvu_count()/page_size))
 
 
@@ -29,7 +27,7 @@ def letan():
     if current_user.user_role != UserRoleEnum.LETAN:
         abort(403)
     if request.args.get('datlich') != '1':
-        return render_template('letan/index.html')
+        return redirect('/lichhen')
 
     if request.method == 'GET':
         return redirect('/lichhen?trang=dat')
@@ -89,7 +87,7 @@ def letan():
 @login_required
 def kythuatvien():
     if current_user.user_role == UserRoleEnum.KYTHUATVIEN:
-        return render_template('kythuatvien/index.html')
+        return redirect('/lichhen')
     abort(403)
 
 
@@ -140,8 +138,7 @@ def quanly():
             app.logger.exception('Lỗi cập nhật quy định')
             flash('Không lưu được thay đổi. Vui lòng thử lại.', 'danger')
         return redirect('/quanly')
-    return render_template('quanly/index.html', qd=qd, dv=DichVu.query.all(),
-                           dsMa=MaGiamGia.query.all())
+    return render_template('quanly/index.html', qd=qd, dv=DichVu.query.all(), dsMa=MaGiamGia.query.all())
 
 
 @app.route('/login')
@@ -243,7 +240,8 @@ def xu_ly_lich_hen():
     dsTuChoi = {r.lichHen_id for r in TuChoiLich.query.all()}
 
     def hien(**data):
-        return render_template('lichhen.html', role=role, R=UserRoleEnum, TT=TrangThaiLichHen, qd=qd,
+        return render_template('lichhen.html',
+                               role=role, R=UserRoleEnum, TT=TrangThaiLichHen, qd=qd,
                                tuChoi=dsTuChoi, trang=trang, **data)
 
     def luu(msg, link='/lichhen'):
@@ -404,5 +402,4 @@ def load_nguoiDung(user_id):
 if __name__ == '__main__':
     with app.app_context():
         from eapp import admin
-
         app.run(debug=True, port=5001)
