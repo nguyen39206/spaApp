@@ -1,5 +1,7 @@
 from flask import redirect
-from eapp.models import DichVu,UserRoleEnum,Category
+from eapp.models import (DichVu, UserRoleEnum, Category, LichHen, KhachHang,
+                         NhanVien, HoaDon, QuyDinh)
+from wtforms.validators import NumberRange
 from flask_admin.contrib.sqla import ModelView
 from flask_admin import Admin,BaseView,expose,AdminIndexView
 from eapp import app,db,dao
@@ -33,7 +35,8 @@ class LogoutView(AuthenticatedView):
         return redirect('/admin')
 
 class DichVuView(AdminModelView):
-    column_list = ['id','tenDV','thoiLuongDV','moTa','trangThai']
+    column_list = ['id','tenDV','giaDV','thoiLuongDV','moTa','trangThai']
+    form_columns = ['category', 'tenDV', 'giaDV', 'thoiLuongDV', 'moTa', 'trangThai']
     column_searchable_list = ['tenDV']
     can_export = True
     column_filters = ['id','tenDV']
@@ -44,6 +47,57 @@ class CategoryView(AdminModelView):
     column_list = ['id','name']
     column_editable_list = ['name']
 
-admin.add_view(DichVuView(DichVu,db.session))
-admin.add_view(CategoryView(Category,db.session))
+class ReadOnlyView(AdminModelView):
+    can_create = can_edit = can_delete = False
+    can_view_details = True
+
+
+class LichHenView(ReadOnlyView):
+    column_list = ['id', 'khachHang.name', 'thoiGianBatDau', 'thoiGianKetThuc',
+                   'kyThuatVien_id', 'trangThai']
+    column_details_list = column_list + ['ngayTao', 'hinhThucDat', 'leTan_id']
+    column_searchable_list = ['khachHang.name', 'khachHang.soDienThoai']
+    column_filters = ['thoiGianBatDau', 'trangThai', 'kyThuatVien_id']
+    column_default_sort = ('thoiGianBatDau', True)
+
+
+class KhachHangView(ReadOnlyView):
+    column_list = column_details_list = ['id', 'name', 'soDienThoai', 'ngayDangKy']
+    column_searchable_list = ['name', 'soDienThoai']
+    form_excluded_columns = ['password']
+
+
+class NhanVienView(KhachHangView):
+    column_list = column_details_list = ['id', 'name', 'soDienThoai', 'user_role',
+                                         'ngayVaoLam', 'trangThai']
+    column_filters = ['user_role', 'trangThai']
+
+
+class HoaDonView(ReadOnlyView):
+    column_list = ['id', 'lichHen_id', 'ngayLap', 'tongTien', 'trangThai']
+    column_details_list = column_list + ['thuNgan_id', 'tongTienDV', 'maGiam',
+                                         'tienGiam', 'tienVAT']
+    column_filters = ['ngayLap', 'trangThai', 'lichHen_id']
+    column_default_sort = ('ngayLap', True)
+
+
+class QuyDinhView(AdminModelView):
+    can_edit = can_delete = False
+    form_columns = ['vat', 'gioiHan', 'giamToiDa', 'choGiam']
+    column_list = ['id', 'ngayCapNhat'] + form_columns
+    column_default_sort = ('id', True)
+    form_args = {
+        'vat': {'validators': [NumberRange(0, 100)]},
+        'giamToiDa': {'validators': [NumberRange(0, 100)]},
+        'gioiHan': {'validators': [NumberRange(min=1)]},
+    }
+
+
+admin.add_view(LichHenView(LichHen, db.session, name='Lịch hẹn'))
+admin.add_view(KhachHangView(KhachHang, db.session, name='Khách hàng'))
+admin.add_view(DichVuView(DichVu, db.session, name='Dịch vụ'))
+admin.add_view(CategoryView(Category, db.session, name='Danh mục'))
+admin.add_view(NhanVienView(NhanVien, db.session, name='Nhân viên'))
+admin.add_view(HoaDonView(HoaDon, db.session, name='Hóa đơn'))
+admin.add_view(QuyDinhView(QuyDinh, db.session, name='Quy định'))
 admin.add_view(LogoutView(name='Đăng xuất'))

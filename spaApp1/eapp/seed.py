@@ -366,7 +366,7 @@ if __name__ == '__main__':
         lh5 = LichHen(
             thoiGianBatDau=homNay + timedelta(days=2),
             thoiGianKetThuc=homNay + timedelta(days=2, minutes=90),
-            trangThai=TrangThaiLichHen.DA_HUY,
+            trangThai=TrangThaiLichHen.TU_CHOI,
             hinhThucDat=HinhThucDat.TRUC_TUYEN,
             khachHang_id=kh2.id
         )
@@ -492,17 +492,7 @@ if __name__ == '__main__':
         db.session.add_all([tt1, tt2, tt3, tt4, tt5, tt6])
 
         # ==========================================
-        # 9. TỪ CHỐI LỊCH
-        # ==========================================
-
-        tc1 = TuChoiLich(
-            lichHen_id=lh5.id
-        )
-
-        db.session.add(tc1)
-
-        # ==========================================
-        # 10. PHIẾU DỊCH VỤ
+        # 9. PHIẾU DỊCH VỤ
         # ==========================================
 
         pdv1 = PhieuDichVu(
@@ -523,7 +513,7 @@ if __name__ == '__main__':
         db.session.flush()
 
         # ==========================================
-        # 11. CHI TIẾT PHIẾU DỊCH VỤ
+        # 10. CHI TIẾT PHIẾU DỊCH VỤ
         # ==========================================
 
         ctp1 = ChiTietPhieuDichVu(
@@ -554,7 +544,7 @@ if __name__ == '__main__':
         db.session.flush()
 
         # ==========================================
-        # 12. HÓA ĐƠN
+        # 11. HÓA ĐƠN
         # ==========================================
 
         # Tổng tiền dịch vụ: 600.000
@@ -578,7 +568,7 @@ if __name__ == '__main__':
         db.session.flush()
 
         # ==========================================
-        # 13. CHI TIẾT HÓA ĐƠN
+        # 12. CHI TIẾT HÓA ĐƠN
         # ==========================================
 
         cthd1 = ChiTietHoaDon(

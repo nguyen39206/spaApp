@@ -25,6 +25,7 @@ class TrangThaiLichHen(RoleEnum):
     DANG_THUC_HIEN = 3
     HOAN_THANH = 4
     DA_HUY = 5
+    TU_CHOI = 6
 
 class HinhThucDat(RoleEnum):
     TRUC_TIEP = 1
@@ -172,10 +173,6 @@ class MaGiamGia(BaseModel):
     trangThai = Column(Boolean, default=True)
 
 
-class TuChoiLich(BaseModel):
-    lichHen_id = Column(Integer, ForeignKey(LichHen.id), unique=True, nullable=False)
-
-
 class PhieuDichVu(BaseModel):
     lichHen_id = Column(Integer, ForeignKey(LichHen.id), unique=True, nullable=False)
     kyThuatVien_id = Column(Integer, ForeignKey(NhanVien.id), nullable=False)
@@ -223,7 +220,7 @@ class ChiTietHoaDon(BaseModel):
 
 if __name__ == '__main__':
     with app.app_context():
-        #db.drop_all()
+        db.drop_all()
         db.create_all()
 
 

@@ -91,7 +91,8 @@ def ds_nhan_vien(batDau, ketThuc, gioiHan, boQua=None, maNV=None):
     ds = []
     for nv in query.all():
         lich = LichHen.query.filter(LichHen.kyThuatVien_id == nv.id,
-                                    LichHen.trangThai != TrangThaiLichHen.DA_HUY,
+                                    LichHen.trangThai.notin_((TrangThaiLichHen.DA_HUY,
+                                                              TrangThaiLichHen.TU_CHOI)),
                                     LichHen.thoiGianKetThuc > dauNgay,
                                     LichHen.thoiGianBatDau < max(cuoiNgay, ketThuc))
         if boQua:
