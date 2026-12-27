@@ -15,6 +15,6 @@ login = LoginManager(app=app)
 login.login_view = 'login_view'
 
 cloudinary.config(
-    cloud_name='',
-    api_key='',
-    api_secret='')
+    cloud_name='oimxqqya',
+    api_key='893833782267611',
+    api_secret='l49DbNrqVx_j94fPQ2YkNunoRgE')

@@ -1,15 +1,14 @@
 import math
-import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from eapp.models import (ThongTinLichHen, TrangThaiLichHen, LichHen, KhachHang, KyThuatVien,
-                         ChiTietLichHen, QuyDinh, MaGiamGia, HoaDon, TuChoiLich, PhieuDichVu)
+                         QuyDinh, MaGiamGia, HoaDon, TuChoiLich, PhieuDichVu)
 from datetime import datetime, timedelta
 
 from flask import render_template, request, redirect, abort, flash
 from sqlalchemy.exc import SQLAlchemyError
 from flask_login import login_user, logout_user, current_user, login_required
-from eapp.models import DichVu, Category, UserRoleEnum
+from eapp.models import DichVu, UserRoleEnum
 from eapp import app,dao,login,db
 
 
@@ -18,87 +17,347 @@ from eapp import app,dao,login,db
 def index():
     dichvu = dao.load_dichvu(kw = request.args.get('kw'),page = int(request.args.get('page',1)),id = request.args.get('category_id'))
     page_size = app.config['PAGE_SIZE']
-
-
     return render_template('index.html',Categories = dao.load_category(),DichVu = dichvu,pages= math.ceil(dao.dichvu_count()/page_size))
 
+
+# --- Các hàm dùng chung cho nghiệp vụ lịch hẹn ---
+
+def xu_ly_loi_lich(ham, trang_chu):
+    try:
+        return ham()
+    except (ValueError, OverflowError, InvalidOperation) as err:
+        db.session.rollback()
+        flash(str(err) if isinstance(err, ValueError) and str(err)[:1].isupper()
+              else 'Kiểm tra lại số liệu hoặc ngày giờ.')
+    except SQLAlchemyError:
+        db.session.rollback()
+        app.logger.exception('Lỗi xử lý nghiệp vụ')
+        flash('Không lưu được dữ liệu. Vui lòng kiểm tra và thử lại.')
+    return redirect(request.full_path if request.method == 'POST' else trang_chu)
+
+
+def ds_lich_tu_choi():
+    return {r.lichHen_id for r in TuChoiLich.query.all()}
+
+
+def hien_lich(template, trang, qd, dsTuChoi, **data):
+    return render_template(template, role=current_user.user_role,
+                           R=UserRoleEnum, TT=TrangThaiLichHen, qd=qd,
+                           tuChoi=dsTuChoi, trang=trang, **data)
+
+
+def luu_lich(msg, link):
+    db.session.commit()
+    flash(msg)
+    return redirect(link)
+
+
+def loc_lich(query, dsTuChoi):
+    if request.method == 'POST':
+        abort(405)
+
+    kw = request.args.get('kw', '').strip()
+    if kw:
+        query = query.join(LichHen.khachHang).outerjoin(LichHen.thongTin).filter(
+            db.func.coalesce(ThongTinLichHen.hoTen, KhachHang.name).contains(kw) |
+            db.func.coalesce(ThongTinLichHen.soDienThoai, KhachHang.soDienThoai).contains(kw))
+
+    if request.args.get('ngay'):
+        ngay = datetime.strptime(request.args['ngay'], '%Y-%m-%d')
+        query = query.filter(LichHen.thoiGianBatDau >= ngay,
+                             LichHen.thoiGianBatDau < ngay + timedelta(days=1))
+
+    if request.args.get('nv'):
+        query = query.filter(LichHen.kyThuatVien_id == int(request.args['nv']))
+
+    tt = request.args.get('tt')
+    if tt == 'TU_CHOI':
+        query = query.filter(LichHen.id.in_(dsTuChoi))
+    elif tt in TrangThaiLichHen.__members__:
+        query = query.filter(LichHen.trangThai == TrangThaiLichHen[tt],
+                             ~LichHen.id.in_(dsTuChoi))
+
+    return query.order_by(LichHen.thoiGianBatDau.desc()).all()
+
+
+def lay_lich(query, trang):
+    ma = request.args.get('id', type=int)
+    if ma:
+        q = query.filter(LichHen.id == ma)
+        return (q.with_for_update() if request.method == 'POST' else q).first_or_404()
+    if trang != 'dat':
+        abort(404)
+    return None
+
+
+def xu_ly_dat_lich(lh, qd, dsTuChoi, trang_chu, template):
+    # Dùng chung cho lễ tân và khách hàng vì cùng gọi dao.dat_lich().
+    role = current_user.user_role
+    f = request.form
+    if role not in (UserRoleEnum.LETAN, UserRoleEnum.KHACHHANG):
+        abort(403)
+    if lh and role != UserRoleEnum.LETAN:
+        abort(403)
+    if lh and lh.trangThai == TrangThaiLichHen.CHO_XAC_NHAN:
+        return redirect(trang_chu + '?trang=xacnhan&id=' + str(lh.id))
+    if lh and lh.trangThai != TrangThaiLichHen.DA_XAC_NHAN:
+        abort(403)
+
+    dsNV = None
+    if request.method == 'POST':
+        xem = role == UserRoleEnum.LETAN and f.get('nut') == 'tim'
+        try:
+            if xem:
+                dsNV = dao.dat_lich(f, current_user, lh, qd, xem=True)
+            else:
+                lich = dao.dat_lich(f, current_user, lh, qd)
+                db.session.flush()
+                if lh:
+                    return luu_lich('Đã lưu chỉnh sửa.',
+                                    trang_chu + '?trang=chitiet&id=' + str(lh.id))
+                msg = 'Chờ xác nhận' if role == UserRoleEnum.KHACHHANG else 'Đã xác nhận'
+                return luu_lich(f'Đặt lịch thành công. Lịch #{lich.id} · {msg}.', trang_chu)
+        except (ValueError, OverflowError) as err:
+            db.session.rollback()
+            flash(str(err) if str(err)[:1].isupper() else 'Ngày giờ không hợp lệ.')
+    elif lh:
+        dsNV = dao.ds_nhan_vien(lh.thoiGianBatDau, lh.thoiGianKetThuc, qd.gioiHan, lh.id)
+
+    return hien_lich(template, 'dat', qd, dsTuChoi, lh=lh,
+                     dv=dao.load_dichvu_datlich(), dsNV=dsNV)
+
+
+# --- Lễ tân ---
 
 @app.route('/letan', methods=['GET', 'POST'])
 @login_required
 def letan():
     if current_user.user_role != UserRoleEnum.LETAN:
         abort(403)
-    if request.args.get('datlich') != '1':
-        return render_template('letan/index.html')
-
-    if request.method == 'GET':
-        return redirect('/lichhen?trang=dat')
-    form = request.form
-
-    ten = form.get('hoTen', '').strip()
-    sdt = re.sub(r'[ .-]', '', form.get('soDienThoai', ''))
-    if not ten or len(ten) > 50 or not re.fullmatch(r'\+?[0-9]{9,15}', sdt):
-        return render_template('letan/index.html', err_msg='Vui lòng kiểm tra họ tên và số điện thoại (9–15 chữ số).')
-
-    dsDichVu = dao.load_dichvu_datlich()
-    daChon = set(form.getlist('dichVu'))
-    dichVu = [dv for dv in dsDichVu if str(dv.id) in daChon]
-    err_msg = None
-    thoiLuong = ketThuc = None
-    dsNhanVien = []
-    if form.get('buoc') in ('kiemtra', 'xacnhan'):
-        if not daChon or len(dichVu) != len(daChon):
-            err_msg = 'Vui lòng chọn ít nhất một dịch vụ đang hoạt động.'
-        elif any(not 15 <= dv.thoiLuongDV <= 120 for dv in dichVu):
-            err_msg = 'Thời lượng mỗi dịch vụ phải từ 15 đến 120 phút.'
-        else:
-            try:
-                batDau = datetime.strptime(form.get('ngayHen', '') + ' ' + form.get('gioHen', ''),
-                                           '%Y-%m-%d %H:%M')
-                if batDau <= datetime.now():
-                    err_msg = 'Vui lòng chọn giờ hẹn trong tương lai.'
-                else:
-                    thoiLuong = sum(dv.thoiLuongDV for dv in dichVu)
-                    ketThuc = batDau + timedelta(minutes=thoiLuong)
-            except (ValueError, OverflowError):
-                err_msg = 'Ngày hoặc giờ hẹn không hợp lệ.'
-
-    if ketThuc:
-        try:
-            maNV = form.get('kyThuatVien_id', type=int)
-            if form.get('buoc') == 'xacnhan' and maNV:
-                maLH = dao.add_lichhen(ten, sdt, current_user.id, maNV, batDau, ketThuc, dichVu)
-                if maLH:
-                    flash(f'Đặt lịch thành công. Mã lịch hẹn #{maLH}, lúc {batDau:%H:%M ngày %d/%m/%Y}.', 'datlich')
-                    return redirect('/letan')
-                err_msg = 'Kỹ thuật viên vừa chọn không còn trống. Vui lòng tìm lại.'
-            else:
-                dsNhanVien = dao.load_kythuatvien_trong(batDau, ketThuc)
-                if not dsNhanVien:
-                    err_msg = 'Không có kỹ thuật viên phù hợp. Hãy chọn lại dịch vụ hoặc giờ hẹn.'
-        except SQLAlchemyError:
-            db.session.rollback()
-            app.logger.exception('Lỗi đặt lịch trực tiếp')
-            err_msg = 'Đặt lịch thất bại. Vui lòng thử lại.'
-
-    return render_template('letan/index.html', dsDichVu=dsDichVu, daChon=daChon, dsNhanVien=dsNhanVien,
-                           err_msg=err_msg, thoiLuong=thoiLuong, ketThuc=ketThuc)
+    # Đường dẫn GET cũ vẫn đưa đến form đang sử dụng.
+    if request.args.get('datlich') == '1':
+        if request.method != 'GET':
+            abort(405)
+        return redirect('/letan?trang=dat')
+    return xu_ly_loi_lich(xu_ly_letan, '/letan')
 
 
-@app.route('/kythuatvien')
+def xu_ly_letan():
+    template = 'letan/index.html'
+    trang = request.args.get('trang', 'ds')
+    qd = dao.quy_dinh()
+    dsTuChoi = ds_lich_tu_choi()
+    query = LichHen.query
+
+    if trang == 'ds':
+        return hien_lich(template, trang, qd, dsTuChoi,
+                         ds=loc_lich(query, dsTuChoi), nv=KyThuatVien.query.all())
+
+    lh = lay_lich(query, trang)
+    if trang == 'dat':
+        return xu_ly_dat_lich(lh, qd, dsTuChoi, '/letan', template)
+
+    if trang == 'xacnhan':
+        if lh.trangThai != TrangThaiLichHen.CHO_XAC_NHAN:
+            return redirect('/letan?trang=chitiet&id=' + str(lh.id))
+        if request.method == 'POST':
+            if request.form.get('nut') == 'tuchoi':
+                db.session.add(TuChoiLich(lichHen_id=lh.id))
+                lh.trangThai = TrangThaiLichHen.DA_HUY
+                lh.leTan_id = current_user.id
+                return luu_lich('Đã từ chối lịch #' + str(lh.id), '/letan')
+            dao.xac_nhan_lich(lh, request.form.get('nv', type=int), current_user.id, qd)
+            return luu_lich('Đã xác nhận lịch #' + str(lh.id), '/letan')
+        dsNV = dao.ds_nhan_vien(lh.thoiGianBatDau, lh.thoiGianKetThuc, qd.gioiHan, lh.id)
+        return hien_lich(template, trang, qd, dsTuChoi, lh=lh, dsNV=dsNV)
+
+    if trang == 'chitiet':
+        if request.method == 'POST':
+            if lh.trangThai not in (TrangThaiLichHen.CHO_XAC_NHAN,
+                                    TrangThaiLichHen.DA_XAC_NHAN):
+                abort(403)
+            dao.kiem_tra('dongY' in request.form, 'Vui lòng xác nhận thao tác.')
+            if lh.trangThai == TrangThaiLichHen.CHO_XAC_NHAN:
+                db.session.add(TuChoiLich(lichHen_id=lh.id))
+            lh.trangThai, lh.leTan_id = TrangThaiLichHen.DA_HUY, current_user.id
+            return luu_lich('Đã cập nhật trạng thái lịch.', '/letan')
+        return hien_lich(template, trang, qd, dsTuChoi, lh=lh)
+
+    abort(403)
+
+
+# --- Khách hàng ---
+
+@app.route('/khachhang', methods=['GET', 'POST'])
+@login_required
+def khachhang():
+    if current_user.user_role != UserRoleEnum.KHACHHANG:
+        abort(403)
+    return xu_ly_loi_lich(xu_ly_khachhang, '/khachhang')
+
+
+def xu_ly_khachhang():
+    template = 'khachhang/index.html'
+    trang = request.args.get('trang', 'ds')
+    qd = dao.quy_dinh()
+    dsTuChoi = ds_lich_tu_choi()
+    query = dao.lich_cho_xac_nhan(current_user.id)
+
+    if trang == 'ds':
+        return hien_lich(template, trang, qd, dsTuChoi, ds=loc_lich(query, dsTuChoi), nv=[])
+
+    lh = lay_lich(query, trang)
+    if trang == 'dat':
+        return xu_ly_dat_lich(lh, qd, dsTuChoi, '/khachhang', template)
+
+    if trang == 'chitiet':
+        if request.method == 'POST':
+            if lh.khachHang_id != current_user.id or lh.trangThai != TrangThaiLichHen.CHO_XAC_NHAN:
+                abort(403)
+            dao.kiem_tra('dongY' in request.form, 'Vui lòng xác nhận hủy lịch.')
+            lh.trangThai = TrangThaiLichHen.DA_HUY
+            return luu_lich(f'Đã hủy lịch hẹn #{lh.id}.', '/khachhang')
+        return hien_lich(template, trang, qd, dsTuChoi, lh=lh)
+
+    abort(403)
+
+
+# --- Kỹ thuật viên ---
+
+@app.route('/kythuatvien', methods=['GET', 'POST'])
 @login_required
 def kythuatvien():
-    if current_user.user_role == UserRoleEnum.KYTHUATVIEN:
-        return render_template('kythuatvien/index.html')
+    if current_user.user_role != UserRoleEnum.KYTHUATVIEN:
+        abort(403)
+    return xu_ly_loi_lich(xu_ly_kythuatvien, '/kythuatvien')
+
+
+def xu_ly_kythuatvien():
+    template = 'kythuatvien/index.html'
+    trang = request.args.get('trang', 'ds')
+    qd = dao.quy_dinh()
+    dsTuChoi = ds_lich_tu_choi()
+    query = LichHen.query.filter_by(kyThuatVien_id=current_user.id)
+
+    if trang == 'ds':
+        return hien_lich(template, trang, qd, dsTuChoi, ds=loc_lich(query, dsTuChoi), nv=[])
+
+    lh = lay_lich(query, trang)
+    if trang == 'chitiet':
+        if request.method == 'POST':
+            abort(403)
+        return hien_lich(template, trang, qd, dsTuChoi, lh=lh)
+
+    if trang == 'phieu':
+        if request.method == 'POST':
+            dao.lap_phieu(lh, request.form)
+            return luu_lich('Đã lưu phiếu dịch vụ.', '/kythuatvien')
+        return hien_lich(template, trang, qd, dsTuChoi, lh=lh)
+
     abort(403)
 
 
-@app.route('/thungan')
+# --- Thu ngân ---
+
+@app.route('/thungan', methods=['GET', 'POST'])
 @login_required
 def thungan():
-    if current_user.user_role == UserRoleEnum.THUNGAN:
-        return render_template('thungan/index.html')
+    if current_user.user_role != UserRoleEnum.THUNGAN:
+        abort(403)
+    return xu_ly_loi_lich(xu_ly_thungan, '/thungan')
+
+
+def xu_ly_thungan():
+    template = 'thungan/index.html'
+    trang = request.args.get('trang', 'ds')
+    qd = dao.quy_dinh()
+    dsTuChoi = ds_lich_tu_choi()
+    query = LichHen.query.filter(LichHen.trangThai == TrangThaiLichHen.HOAN_THANH,
+                                LichHen.chiTietLichHen.any())
+
+    if trang == 'ds':
+        ds = [lh for lh in loc_lich(query, dsTuChoi) if dao.phieu_day_du(lh)]
+        if request.args.get('thanhtoan') == 'cho':
+            ds = [lh for lh in ds if not lh.hoaDon]
+        elif request.args.get('thanhtoan') == 'xong':
+            ds = [lh for lh in ds if lh.hoaDon]
+        return hien_lich(template, trang, qd, dsTuChoi, ds=ds, nv=[])
+
+    lh = lay_lich(query, trang)
+
+    if trang == 'chitiet':
+        if request.method == 'POST':
+            abort(403)
+        return hien_lich(template, trang, qd, dsTuChoi, lh=lh)
+
+    if trang == 'hoadon':
+        if lh.hoaDon:
+            return hien_lich(template, trang, qd, dsTuChoi, lh=lh, hd=lh.hoaDon[0])
+
+        f = request.form
+        code = f.get('ma', '').strip().upper()
+        tra = f.get('nut') == 'tra'
+        hd = dao.tinh_tien(lh, code, qd, tra)
+
+        if tra:
+            dao.kiem_tra(f.get('tong') == format(hd.tongTien, '.2f'),
+                         'Số tiền đã thay đổi. Kiểm tra lại hóa đơn.')
+            hd.thuNgan_id = current_user.id
+            db.session.add(hd)
+            return luu_lich('Đã thanh toán.', request.full_path)
+
+        return hien_lich(template, trang, qd, dsTuChoi, lh=lh, hd=hd)
+
     abort(403)
+
+
+# --- Admin: thống kê theo tháng ---
+
+@app.route('/admin/thongke', methods=['GET', 'POST'])
+@login_required
+def thongke():
+    if current_user.user_role != UserRoleEnum.ADMIN:
+        abort(403)
+    return xu_ly_loi_lich(xu_ly_thongke, '/admin/thongke')
+
+
+def xu_ly_thongke():
+    thang = request.args.get('thang') or date.today().strftime('%Y-%m')
+    dau = datetime.strptime(thang, '%Y-%m')
+    cuoi = (dau + timedelta(days=32)).replace(day=1)
+    ds = HoaDon.query.filter(HoaDon.ngayLap >= dau, HoaDon.ngayLap < cuoi,
+                             HoaDon.trangThai == 'DA_THANH_TOAN').all()
+    thongKe = {}
+    phieu = PhieuDichVu.query.join(PhieuDichVu.lichHen).filter(
+        LichHen.trangThai == TrangThaiLichHen.HOAN_THANH,
+        PhieuDichVu.ngayLap >= dau, PhieuDichVu.ngayLap < cuoi).all()
+    for p in phieu:
+        for dong in p.chiTiet:
+            ten = dong.chiTietLichHen.dichVu.tenDV
+            thongKe[ten] = thongKe.get(ten, 0) + 1
+    return render_template('admin/index.html', baoCaoThang=True, thang=thang,
+                           doanhThu=sum(h.tongTien for h in ds), thongKe=thongKe)
+
+
+# --- Tương thích URL /lichhen cũ ---
+
+@app.route('/lichhen', methods=['GET', 'POST'])
+@login_required
+def lichhen():
+    duong_dan = {
+        UserRoleEnum.KHACHHANG: '/khachhang',
+        UserRoleEnum.LETAN: '/letan',
+        UserRoleEnum.KYTHUATVIEN: '/kythuatvien',
+        UserRoleEnum.THUNGAN: '/thungan',
+        UserRoleEnum.QUANLY: '/quanly',
+        UserRoleEnum.ADMIN: '/admin/thongke'
+    }.get(current_user.user_role)
+    if not duong_dan:
+        abort(403)
+    if request.query_string:
+        duong_dan += '?' + request.query_string.decode('latin-1')
+    # 307 giữ nguyên phương thức POST và nội dung form đối với URL cũ.
+    return redirect(duong_dan, code=307 if request.method == 'POST' else 302)
 
 
 @app.route('/quanly', methods=['GET', 'POST'])
@@ -140,8 +399,7 @@ def quanly():
             app.logger.exception('Lỗi cập nhật quy định')
             flash('Không lưu được thay đổi. Vui lòng thử lại.', 'danger')
         return redirect('/quanly')
-    return render_template('quanly/index.html', qd=qd, dv=DichVu.query.all(),
-                           dsMa=MaGiamGia.query.all())
+    return render_template('quanly/index.html', qd=qd, dv=DichVu.query.all(), dsMa=MaGiamGia.query.all())
 
 
 @app.route('/login')
@@ -217,185 +475,6 @@ def lich_cho_cua_toi():
     return []
 
 
-@app.route('/lichhen', methods=['GET', 'POST'])
-@login_required
-def lichhen():
-    try:
-        return xu_ly_lich_hen()
-    except (ValueError, OverflowError, InvalidOperation) as err:
-        db.session.rollback()
-        flash(str(err) if isinstance(err, ValueError) and str(err)[:1].isupper()
-              else 'Kiểm tra lại số liệu hoặc ngày giờ.')
-    except SQLAlchemyError:
-        db.session.rollback()
-        app.logger.exception('Lỗi xử lý nghiệp vụ')
-        flash('Không lưu được dữ liệu. Vui lòng kiểm tra và thử lại.')
-    return redirect(request.full_path if request.method == 'POST' else '/lichhen')
-
-
-def xu_ly_lich_hen():
-    role = current_user.user_role
-    f = request.form
-    post = request.method == 'POST'
-    ma = request.args.get('id', type=int)
-    trang = request.args.get('trang', 'ds')
-    qd = dao.quy_dinh()
-    dsTuChoi = {r.lichHen_id for r in TuChoiLich.query.all()}
-
-    def hien(**data):
-        return render_template('lichhen.html', role=role, R=UserRoleEnum, TT=TrangThaiLichHen, qd=qd,
-                               tuChoi=dsTuChoi, trang=trang, **data)
-
-    def luu(msg, link='/lichhen'):
-        db.session.commit()
-        flash(msg)
-        return redirect(link)
-
-    if role == UserRoleEnum.QUANLY:
-        return redirect('/quanly', code=307 if post else 302)
-
-    if role == UserRoleEnum.ADMIN:
-        thang = request.args.get('thang') or date.today().strftime('%Y-%m')
-        dau = datetime.strptime(thang, '%Y-%m')
-        cuoi = (dau + timedelta(days=32)).replace(day=1)
-        ds = HoaDon.query.filter(HoaDon.ngayLap >= dau, HoaDon.ngayLap < cuoi,
-                                 HoaDon.trangThai == 'DA_THANH_TOAN').all()
-        thongKe = {}
-        phieu = PhieuDichVu.query.join(PhieuDichVu.lichHen).filter(
-            LichHen.trangThai == TrangThaiLichHen.HOAN_THANH, PhieuDichVu.ngayLap >= dau,
-            PhieuDichVu.ngayLap < cuoi).all()
-        for p in phieu:
-            for dong in p.chiTiet:
-                ten = dong.chiTietLichHen.dichVu.tenDV
-                thongKe[ten] = thongKe.get(ten, 0) + 1
-        return hien(thang=thang, doanhThu=sum(h.tongTien for h in ds), thongKe=thongKe)
-
-    query = LichHen.query
-    if role == UserRoleEnum.KHACHHANG:
-        query = dao.lich_cho_xac_nhan(current_user.id)
-    elif role == UserRoleEnum.KYTHUATVIEN:
-        query = query.filter_by(kyThuatVien_id=current_user.id)
-    elif role == UserRoleEnum.THUNGAN:
-        query = query.filter(LichHen.trangThai == TrangThaiLichHen.HOAN_THANH, LichHen.chiTietLichHen.any())
-    elif role != UserRoleEnum.LETAN:
-        abort(403)
-
-    if trang == 'ds':
-        if post:
-            abort(405)
-        kw = request.args.get('kw', '').strip()
-        if kw:
-            query = query.join(LichHen.khachHang).outerjoin(LichHen.thongTin).filter(
-                db.func.coalesce(ThongTinLichHen.hoTen, KhachHang.name).contains(kw) |
-                db.func.coalesce(ThongTinLichHen.soDienThoai, KhachHang.soDienThoai).contains(kw))
-        if request.args.get('ngay'):
-            ngay = datetime.strptime(request.args['ngay'], '%Y-%m-%d')
-            query = query.filter(LichHen.thoiGianBatDau >= ngay,
-                                 LichHen.thoiGianBatDau < ngay + timedelta(days=1))
-        if request.args.get('nv'):
-            query = query.filter(LichHen.kyThuatVien_id == int(request.args['nv']))
-        tt = request.args.get('tt')
-        if tt == 'TU_CHOI':
-            query = query.filter(LichHen.id.in_(dsTuChoi))
-        elif tt in TrangThaiLichHen.__members__:
-            query = query.filter(LichHen.trangThai == TrangThaiLichHen[tt], ~LichHen.id.in_(dsTuChoi))
-        ds = query.order_by(LichHen.thoiGianBatDau.desc()).all()
-        if role == UserRoleEnum.THUNGAN:
-            ds = [lh for lh in ds if dao.phieu_day_du(lh)]
-            if request.args.get('thanhtoan') == 'cho':
-                ds = [lh for lh in ds if not lh.hoaDon]
-            elif request.args.get('thanhtoan') == 'xong':
-                ds = [lh for lh in ds if lh.hoaDon]
-        return hien(ds=ds, nv=KyThuatVien.query.all() if role == UserRoleEnum.LETAN else [])
-
-    lh = None
-    if ma:
-        q = query.filter(LichHen.id == ma)
-        lh = (q.with_for_update() if post else q).first_or_404()
-    elif trang != 'dat':
-        abort(404)
-
-    if trang == 'xacnhan':
-        if role != UserRoleEnum.LETAN:
-            abort(403)
-        if lh.trangThai != TrangThaiLichHen.CHO_XAC_NHAN:
-            return redirect('/lichhen?trang=chitiet&id=' + str(lh.id))
-        if post:
-            if f.get('nut') == 'tuchoi':
-                db.session.add(TuChoiLich(lichHen_id=lh.id))
-                lh.trangThai = TrangThaiLichHen.DA_HUY
-                lh.leTan_id = current_user.id
-                return luu('Đã từ chối lịch #' + str(lh.id))
-            dao.xac_nhan_lich(lh, f.get('nv', type=int), current_user.id, qd)
-            return luu('Đã xác nhận lịch #' + str(lh.id))
-        dsNV = dao.ds_nhan_vien(lh.thoiGianBatDau, lh.thoiGianKetThuc, qd.gioiHan, lh.id)
-        return hien(lh=lh, dsNV=dsNV)
-
-    if trang == 'dat':
-        if role not in (UserRoleEnum.KHACHHANG, UserRoleEnum.LETAN) or (lh and role != UserRoleEnum.LETAN):
-            abort(403)
-        if lh and lh.trangThai == TrangThaiLichHen.CHO_XAC_NHAN:
-            return redirect('/lichhen?trang=xacnhan&id=' + str(lh.id))
-        if lh and lh.trangThai != TrangThaiLichHen.DA_XAC_NHAN:
-            abort(403)
-        dsNV = None
-        if post:
-            xem = role == UserRoleEnum.LETAN and f.get('nut') == 'tim'
-            try:
-                if xem:
-                    dsNV = dao.dat_lich(f, current_user, lh, qd, xem=True)
-                else:
-                    lich = dao.dat_lich(f, current_user, lh, qd)
-                    db.session.flush()
-                    if ma:
-                        return luu('Đã lưu chỉnh sửa.', '/lichhen?trang=chitiet&id=' + str(ma))
-                    msg = 'Chờ xác nhận' if role == UserRoleEnum.KHACHHANG else 'Đã xác nhận'
-                    return luu(f'Đặt lịch thành công. Lịch #{lich.id} · {msg}.')
-            except (ValueError, OverflowError) as e:
-                db.session.rollback()
-                flash(str(e) if str(e)[:1].isupper() else 'Ngày giờ không hợp lệ.')
-        elif lh:
-            dsNV = dao.ds_nhan_vien(lh.thoiGianBatDau, lh.thoiGianKetThuc, qd.gioiHan, lh.id)
-        return hien(lh=lh, dv=dao.load_dichvu_datlich(), dsNV=dsNV)
-
-    if trang == 'chitiet':
-        if post:
-            if role == UserRoleEnum.KHACHHANG:
-                if lh.khachHang_id != current_user.id or lh.trangThai != TrangThaiLichHen.CHO_XAC_NHAN:
-                    abort(403)
-                dao.kiem_tra('dongY' in f, 'Vui lòng xác nhận hủy lịch.')
-                lh.trangThai = TrangThaiLichHen.DA_HUY
-                return luu(f'Đã hủy lịch hẹn #{lh.id}.')
-            if role != UserRoleEnum.LETAN or lh.trangThai not in (TrangThaiLichHen.CHO_XAC_NHAN, TrangThaiLichHen.DA_XAC_NHAN):
-                abort(403)
-            dao.kiem_tra('dongY' in f, 'Vui lòng xác nhận thao tác.')
-            if lh.trangThai == TrangThaiLichHen.CHO_XAC_NHAN:
-                db.session.add(TuChoiLich(lichHen_id=lh.id))
-            lh.trangThai, lh.leTan_id = TrangThaiLichHen.DA_HUY, current_user.id
-            return luu('Đã cập nhật trạng thái lịch.')
-        return hien(lh=lh)
-
-    if trang == 'phieu' and role == UserRoleEnum.KYTHUATVIEN:
-        if post:
-            dao.lap_phieu(lh, f)
-            return luu('Đã lưu phiếu dịch vụ.')
-        return hien(lh=lh)
-
-    if trang == 'hoadon' and role == UserRoleEnum.THUNGAN:
-        if lh.hoaDon:
-            return hien(lh=lh, hd=lh.hoaDon[0])
-        code = f.get('ma', '').strip().upper()
-        tra = f.get('nut') == 'tra'
-        hd = dao.tinh_tien(lh, code, qd, tra)
-        if tra:
-            dao.kiem_tra(f.get('tong') == format(hd.tongTien, '.2f'), 'Số tiền đã thay đổi. Kiểm tra lại hóa đơn.')
-            hd.thuNgan_id = current_user.id
-            db.session.add(hd)
-            return luu('Đã thanh toán.', request.full_path)
-        return hien(lh=lh, hd=hd)
-    abort(403)
-
-
 @login.user_loader
 def load_nguoiDung(user_id):
     return dao.get_user_by_id(user_id)
@@ -404,5 +483,4 @@ def load_nguoiDung(user_id):
 if __name__ == '__main__':
     with app.app_context():
         from eapp import admin
-
         app.run(debug=True, port=5001)
