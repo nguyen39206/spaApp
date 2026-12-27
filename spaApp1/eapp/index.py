@@ -193,7 +193,7 @@ def xu_ly_khachhang():
     template = 'khachhang/index.html'
     trang = request.args.get('trang', 'ds')
     qd = dao.quy_dinh()
-    query = dao.lich_cho_xac_nhan(current_user.id)
+    query = LichHen.query.filter_by(khachHang_id=current_user.id)
 
     if trang == 'ds':
         return hien_lich(template, trang, qd, ds=loc_lich(query), nv=[])

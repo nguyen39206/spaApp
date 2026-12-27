@@ -67,7 +67,10 @@
             {% if role == R.LETAN %}
             <div class="col-12">
                 <button class="btn btn-outline-success" name="nut" value="tim" formnovalidate>Kiểm tra lịch trống</button>
-                <small class="text-muted">Tối đa {{ qd.gioiHan }} khách/ngày/nhân viên.</small>
+                <small class="text-muted">Tối đa {{ qd.gioiHan }} khách/ngày/nhân viên.</small>                
+                {% if dsNV is none %}
+                <p class="text-muted mt-2 mb-0">Bấm kiểm tra để chọn nhân viên và xác nhận đặt lịch.</p>
+                {% endif %}
             </div>
             {% if dsNV is not none %}
             <div class="col-12">
