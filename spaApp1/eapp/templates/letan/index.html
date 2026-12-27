@@ -1,32 +1,118 @@
 {% extends 'layout/base.html' %}
-{% block title %}Trang chủ - Lễ tân{% endblock %}
-
+{% block title %}Quản lý lịch hẹn{% endblock %}
 {% block content %}
-{% for msg in get_flashed_messages(category_filter=['datlich']) %}
-<div class="alert alert-success mt-3">{{ msg }}</div>
-{% endfor %}
-<div class="p-4 rounded-3 my-4 bg-spa-light border">
-    <h2 class="fw-bold text-spa mb-1">Lễ tân</h2>
-    <p class="text-muted mb-0">Chào {{ current_user.name }}! Hôm nay anh/chị cần làm gì?</p>
+{% set tt = {'CHO_XAC_NHAN':'Chờ xác nhận', 'DA_XAC_NHAN':'Đã xác nhận', 'DANG_THUC_HIEN':'Đang thực hiện', 'HOAN_THANH':'Hoàn thành', 'DA_HUY':'Đã hủy', 'TU_CHOI':'Đã từ chối'} %}
+{% macro tien(n) %}{{ '{:,.2f}'.format(n).removesuffix('.00') }} đ{% endmacro %}
+{% macro trangThai(l) %}
+{% set st = 'TU_CHOI' if l.id in tuChoi else l.trangThai.name %}
+{% set mau = {'CHO_XAC_NHAN':'bg-warning text-dark', 'DA_XAC_NHAN':'bg-primary', 'DANG_THUC_HIEN':'bg-info text-dark', 'HOAN_THANH':'bg-success', 'DA_HUY':'bg-secondary', 'TU_CHOI':'bg-danger'} %}
+<span class="badge {{ mau[st] }}">{{ tt[st] }}</span>
+{% endmacro %}
+{% for msg in get_flashed_messages() %}<p class="alert alert-info">{{ msg }}</p>{% endfor %}
+
+{% if trang == 'ds' %}
+
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <h3 class="text-spa mb-0">Quản lý lịch hẹn</h3>
+    <a class="btn btn-success" href="?trang=dat">+ Thêm lịch hẹn</a>
 </div>
-<div class="row g-3 mb-4">
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <h4 class="card-title">Tiếp nhận lịch hẹn</h4>
-                <p class="card-text">Nhập thông tin và đặt lịch cho khách tại quầy.</p>
-                <a href="/lichhen?trang=dat" class="btn btn-success">Đặt lịch</a>
-            </div>
+
+<div class="row g-3 mb-3">
+    <div class="col-4">
+        <div class="card card-body shadow-sm">
+            <small class="text-muted">Lịch hẹn trong danh sách</small>
+            <h4 class="text-spa mb-0">{{ ds|length }}</h4>
         </div>
     </div>
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <h4 class="card-title">Xác nhận lịch hẹn</h4>
-                <p class="card-text">Chọn kỹ thuật viên để xác nhận lịch hoặc từ chối yêu cầu.</p>
-                <a class="btn btn-success" href="/lichhen?tt=CHO_XAC_NHAN">Lịch chờ xác nhận</a>
-            </div>
+    <div class="col-4">
+        <div class="card card-body shadow-sm">
+            <small class="text-muted">Chờ xác nhận</small>
+            <h4 class="text-warning mb-0">{{ ds|selectattr('trangThai','equalto',TT.CHO_XAC_NHAN)|list|length }}</h4>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="card card-body shadow-sm">
+            <small class="text-muted">Đã xác nhận</small>
+            <h4 class="text-success mb-0">{{ ds|selectattr('trangThai','equalto',TT.DA_XAC_NHAN)|list|length }}</h4>
         </div>
     </div>
 </div>
+
+<form method="get" action="/letan" class="bg-white border rounded-3 p-3 d-flex flex-wrap gap-2 mb-3 align-items-center">
+
+    <input class="form-control w-auto flex-grow-1" aria-label="Tên hoặc điện thoại" name="kw"
+           placeholder="Tên hoặc điện thoại" value="{{ request.args.get('kw','') }}">
+    <input class="form-control w-auto" aria-label="Ngày hẹn" type="date" name="ngay"
+           value="{{ request.args.get('ngay','') }}">
+
+    <select class="form-select w-auto" aria-label="Trạng thái" name="tt">
+        <option value="">Mọi trạng thái</option>
+        {% for k,v in tt.items() %}
+        <option value="{{ k }}" {% if request.args.get('tt') == k %}selected{% endif %}>{{ v }}</option>
+        {% endfor %}
+    </select>
+
+    {% if nv %}
+    <select class="form-select w-auto" aria-label="Kỹ thuật viên" name="nv">
+        <option value="">Mọi kỹ thuật viên</option>
+        {% for n in nv %}
+        <option value="{{ n.id }}" {% if request.args.get('nv') == n.id|string %}selected{% endif %}>{{ n.name }}</option>
+        {% endfor %}
+    </select>
+    {% endif %}
+
+    <button class="btn btn-success">Tìm kiếm</button>
+    <a class="btn btn-outline-secondary" href="/letan">Bỏ lọc</a>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+            <tr>
+                <th>Mã lịch</th>
+                <th>Khách hàng</th>
+                <th>Dịch vụ</th>
+                <th>Nhân viên</th>
+                <th>Giờ hẹn</th>
+                <th>Trạng thái</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for l in ds %}
+            <tr>
+
+            <td class="fw-semibold text-spa text-nowrap">LH{{ '%03d'|format(l.id) }}</td>
+            <td>{{ l.thongTin.hoTen if l.thongTin else l.khachHang.name }}<br>
+                <small class="text-muted">{{ l.thongTin.soDienThoai if l.thongTin else l.khachHang.soDienThoai }}</small>
+            </td>
+            <td>{{ l.chiTietLichHen|map(attribute='dichVu.tenDV')|join(', ') }}</td>
+            <td>{{ l.kyThuatVien.name if l.kyThuatVien else 'Chưa phân công' }}</td>
+            <td class="text-nowrap">{{ l.thoiGianBatDau.strftime('%d/%m/%Y %H:%M') }}</td>
+
+            <td>{{ trangThai(l) }}</td>
+
+            <td>
+                {% if l.trangThai == TT.CHO_XAC_NHAN %}
+                <a class="btn btn-sm btn-success" href="?trang=xacnhan&id={{ l.id }}">Xác nhận</a>
+                {% else %}
+                <a class="btn btn-sm btn-outline-secondary" href="?trang=chitiet&id={{ l.id }}">Chi tiết</a>
+                {% endif %}
+            </td>
+
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center text-muted py-4">Chưa có lịch phù hợp.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% elif trang in ('dat', 'xacnhan', 'chitiet') %}
+
+{% include 'letan/datlich.html' %}
+
+{% endif %}
 {% endblock %}

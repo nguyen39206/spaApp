@@ -2,85 +2,77 @@
 
 {% block body %}
 {% if stats is not none %}
-
-<div class="row">
-  <div class="col-2">
-
-  </div>
-
-  <div class="col-10">
-    <h4 class="text-success">Chào {{ current_user.username }}!</h4>
-                <a class="btn btn-success" href="/lichhen">Thống kê theo tháng</a>
-    </div>
-
-  <div class="col-5 mt-3 p-0">
-    <table class="table">
-      <tr>
-        <th>Id</th>
-        <th>Tên danh mục</th>
-        <th>Số lượng</th>
-      </tr>
-      {% for s in stats %}
-      <tr>
-        <td>{{ s[0] }}</td>
-        <td>{{ s[1] }}</td>
-        <td>{{ s[2] }}</td>
-      </tr>
-      {% endfor %}
-    </table>
-  </div>
-  <div class="col-6">
-  <canvas id="myChart"></canvas>
-  </div>
+<div class="my-3">
+    <h3 style="color: #52796f;">Quản trị hệ thống</h3>
+    <p class="text-muted">Xin chào {{ current_user.username }}!</p>
+    <a class="btn btn-success mb-3" href="/lichhen">Thống kê theo tháng</a>
 </div>
-{% else %}
-<h1 class="text-center text-success">Đăng Nhập Quản Trị</h1>
-
-<form method="post" action="/login">
-  <div class="form-group">
-    <label for="username">Tên đăng nhập:</label>
-    <input type="text" class="form-control" placeholder="Nhập tên" id="username" name="username">
-  </div>
-  <div class="form-group">
-    <label for="pwd">Mật Khẩu:</label>
-    <input type="password" class="form-control" placeholder="Nhập mật khẩu" id="pwd" name="password">
-  </div>
-  <button type="submit" class="btn btn-primary">Đăng nhập</button>
-</form>
-{% endif %}
-{% if stats is not none %}
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <h5>Số dịch vụ theo danh mục</h5>
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <tr><th>ID</th><th>Tên danh mục</th><th>Số lượng</th></tr>
+                        {% for s in stats %}
+                        <tr><td>{{ s[0] }}</td><td>{{ s[1] }}</td><td>{{ s[2] }}</td></tr>
+                        {% else %}
+                        <tr><td colspan="3">Chưa có dữ liệu.</td></tr>
+                        {% endfor %}
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <h5>Biểu đồ số lượng dịch vụ</h5>
+                <div style="height: 300px; position: relative;">
+                    <canvas id="myChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-   window.onload = function () {
-     const ctx = document.getElementById('myChart');
-
-  let data = [];
-  let labels = [];
-
-    {% for s in stats %}
-      data.push({{ s[2] }});
-      labels.push('{{ s[1] }}');
-    {% endfor %}
-
-  new Chart(ctx, {
-    type: 'pie',
-    data: {
-      labels: labels,
-      datasets: [{
-        label: '# Số Lượng',
-        data: data,
-        borderWidth: 1
-      }]
-    },
-    options: {
-      scales: {
-        y: {
-          beginAtZero: true
-        }
-      }
-    }
-  });
-   }
+    const labels = {{ stats|map(attribute=1)|list|tojson }};
+    const data = {{ stats|map(attribute=2)|list|tojson }};
+    new Chart(document.getElementById('myChart'), {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: data,
+                backgroundColor: ['#52796f', '#91b3a2', '#d5b78f', '#8fa5b1', '#cbdbd4', '#769b84'],
+                borderWidth: 1
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+    });
 </script>
+{% else %}
+<div class="row justify-content-center my-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h3 class="text-center mb-4" style="color: #52796f;">Đăng nhập quản trị</h3>
+                <form method="post" action="/login">
+                    <div class="form-group mb-3">
+                        <label for="username">Tên đăng nhập</label>
+                        <input type="text" class="form-control" id="username" name="username" required>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label for="pwd">Mật khẩu</label>
+                        <input type="password" class="form-control" id="pwd" name="password" required>
+                    </div>
+                    <button type="submit" class="btn btn-success" style="width: 100%;">Đăng nhập</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
 {% endif %}
 {% endblock %}
