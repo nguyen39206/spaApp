@@ -15,9 +15,13 @@ from eapp import app,dao,login,db
 
 @app.route('/')
 def index():
-    dichvu = dao.load_dichvu(kw = request.args.get('kw'),page = int(request.args.get('page',1)),id = request.args.get('category_id'))
-    page_size = app.config['PAGE_SIZE']
-    return render_template('index.html',Categories = dao.load_category(),DichVu = dichvu,pages= math.ceil(dao.dichvu_count()/page_size))
+    kw = request.args.get('kw')
+    category_id = request.args.get('category_id', type=int)
+    page = max(request.args.get('page', 1, type=int), 1)
+    pages = math.ceil(dao.dichvu_count(kw, category_id) / app.config['PAGE_SIZE'])
+    return render_template('index.html', Categories=dao.load_category(),
+                           DichVu=dao.load_dichvu(kw=kw, page=page, id=category_id),
+                           pages=pages, kw=kw, category_id=category_id)
 
 
 # --- Các hàm dùng chung cho nghiệp vụ lịch hẹn ---

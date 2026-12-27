@@ -13,29 +13,27 @@ from sqlalchemy import func
 import cloudinary.uploader
 
 
-def load_dichvu(kw=None,page=1,id=None):
-    query = DichVu.query
-
+def loc_dichvu(kw=None, id=None):
+    query = DichVu.query.filter(DichVu.trangThai == True)
     if kw:
         query = query.filter(DichVu.tenDV.contains(kw))
-
     if id:
         query = query.filter(DichVu.category_id == id)
+    return query
 
 
+def load_dichvu(kw=None, page=1, id=None):
     page_size = app.config['PAGE_SIZE']
-    start = (page-1)*page_size
-    query = query.slice(start, start+page_size)
-
-    return query.all()
+    start = (page - 1) * page_size
+    return loc_dichvu(kw, id).slice(start, start + page_size).all()
 
 def load_category():
     query = Category.query
     return query.all()
 
 
-def dichvu_count():
-    return DichVu.query.count()
+def dichvu_count(kw=None, id=None):
+    return loc_dichvu(kw, id).count()
 
 
 def authenticate(username,password):
