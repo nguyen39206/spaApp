@@ -6,7 +6,7 @@ from eapp.models import (ThongTinLichHen, TrangThaiLichHen, LichHen, KhachHang, 
 from datetime import datetime, timedelta
 
 from flask import render_template, request, redirect, abort, flash
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from flask_login import login_user, logout_user, current_user, login_required
 from eapp.models import DichVu, UserRoleEnum
 from eapp import app,dao,login,db
@@ -445,8 +445,13 @@ def register_process():
         try:
             dao.add_nguoidung(**data, avatar=avatar)
             return redirect('/login')
-        except Exception as ex:
-            err_msg = str(ex)
+        except IntegrityError:
+            db.session.rollback()
+            err_msg = 'Tên đăng nhập đã tồn tại. Vui lòng chọn tên khác.'
+        except Exception:
+            db.session.rollback()
+            app.logger.exception('Lỗi đăng ký')
+            err_msg = 'Không đăng ký được. Vui lòng kiểm tra và thử lại.'
 
 
     return render_template('register.html',err_msg=err_msg)
