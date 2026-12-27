@@ -1,5 +1,3 @@
-from sqlalchemy.testing.pickleable import User
-
 from eapp.models import (DichVu, NguoiDung, Category, KhachHang, KyThuatVien,
                          LichHen, ChiTietLichHen, TrangThaiLichHen, HinhThucDat)
 from datetime import date, datetime
@@ -11,7 +9,7 @@ from datetime import timedelta
 from uuid import uuid4
 from eapp import app,db
 import hashlib
-from sqlalchemy import func, true
+from sqlalchemy import func
 import cloudinary.uploader
 
 
@@ -55,7 +53,7 @@ def count_dichvu_by_cate():
 def add_nguoidung(name ,username,password, avatar):
     password = str(hashlib.md5(password.strip().encode('utf-8')).hexdigest())
 
-    u = NguoiDung(name=name.strip() ,username=username.strip(),password=password)
+    u = KhachHang(name=name.strip() ,username=username.strip(),password=password)
 
     if avatar:
         res = cloudinary.uploader.upload(avatar)
@@ -67,57 +65,6 @@ def load_dichvu_datlich():
     return DichVu.query.filter(DichVu.trangThai == True).all()
 
 
-def load_kythuatvien_trong(batDau, ketThuc, maNV=None):
-    gioiHan = quy_dinh().gioiHan
-    if gioiHan != 5:
-        ds = ds_nhan_vien(batDau, ketThuc, gioiHan, maNV=maNV)
-        return [nv for nv, soKhach, lyDo in ds if not lyDo]
-    dauNgay = batDau.replace(hour=0, minute=0, second=0, microsecond=0)
-    cuoiNgay = dauNgay + timedelta(days=1)
-    query = KyThuatVien.query.filter(KyThuatVien.trangThai == True)
-    if maNV is not None:
-        # Khóa nhân viên khi xác nhận để hai lễ tân không đặt trùng giờ.
-        query = query.filter(KyThuatVien.id == maNV).with_for_update()
-
-    ds = []
-    for nv in query.all():
-        lich = LichHen.query.filter(LichHen.kyThuatVien_id == nv.id,
-                                    LichHen.trangThai != TrangThaiLichHen.DA_HUY,
-                                    LichHen.thoiGianKetThuc > dauNgay,
-                                    LichHen.thoiGianBatDau < max(cuoiNgay, ketThuc))
-        if maNV is not None:
-            lich = lich.with_for_update()
-        dsLich = lich.all()
-        soKhach = sum(dauNgay <= lh.thoiGianBatDau < cuoiNgay for lh in dsLich)
-        trungGio = any(lh.thoiGianBatDau < ketThuc and lh.thoiGianKetThuc > batDau
-                       for lh in dsLich)
-        if soKhach < 5 and not trungGio:
-            ds.append(nv)
-    return ds
-
-
-def add_lichhen(ten, sdt, leTan_id, kyThuatVien_id, batDau, ketThuc, dsDichVu):
-    if not load_kythuatvien_trong(batDau, ketThuc, kyThuatVien_id):
-        db.session.rollback()
-        return None
-
-    kh = KhachHang.query.filter_by(soDienThoai=sdt, name=ten).first()
-    if not kh:
-        # Hồ sơ khách tại quầy, không có mật khẩu đăng nhập.
-        kh = KhachHang(name=ten, soDienThoai=sdt, username='khach_' + uuid4().hex, password='!')
-
-    lh = LichHen(khachHang=kh, leTan_id=leTan_id, kyThuatVien_id=kyThuatVien_id,
-                 thoiGianBatDau=batDau, thoiGianKetThuc=ketThuc,
-                 hinhThucDat=HinhThucDat.TRUC_TIEP, trangThai=TrangThaiLichHen.DA_XAC_NHAN)
-    for dv in dsDichVu:
-        ct = ChiTietLichHen(dichVu_id=dv.id, thoiLuong=dv.thoiLuongDV, donGiaDuKien=dv.giaDV)
-        lh.chiTietLichHen.append(ct)
-
-    db.session.add(lh)
-    db.session.flush()
-    maLH = lh.id
-    db.session.commit()
-    return maLH
 
 
 def lich_cho_xac_nhan(khachHang_id):
