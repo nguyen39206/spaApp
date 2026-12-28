@@ -66,20 +66,40 @@
             </div>
             {% if role == R.LETAN %}
             <div class="col-12">
-                <button class="btn btn-outline-success" name="nut" value="tim" formnovalidate>Kiểm tra lịch trống</button>
-                <small class="text-muted">Tối đa {{ qd.gioiHan }} khách/ngày/nhân viên.</small>                
-                {% if dsNV is none %}
-                <p class="text-muted mt-2 mb-0">Bấm kiểm tra để chọn nhân viên và xác nhận đặt lịch.</p>
-                {% endif %}
+                <div class="row g-2 align-items-end">
+
+                    <div class="col-md-6">
+                        <div class="form-label">
+                            {% if dsNV is not none %}
+                                {% set nvTrong = dsNV|rejectattr('2')|list %}
+
+                                {% if nvTrong %}
+                                <span class="text-success">
+                                    Có {{ nvTrong|length }} kỹ thuật viên còn trống
+                                </span>
+                                {% else %}
+                                <span class="text-danger">
+                                    Không có kỹ thuật viên còn trống
+                                </span>
+                                {% endif %}
+                            {% else %}
+                                Kiểm tra trước khi phân công
+                            {% endif %}
+                        </div>
+
+                        <button class="btn btn-outline-success w-100"
+                                name="nut" value="tim" formnovalidate>
+                            Kiểm tra lịch trống
+                        </button>
+                    </div>
+
+                    <div class="col-md-6">
+                        {% if dsNV is not none and dsNV|rejectattr('2')|list %}
+                            {{ nhanVien(dsNV) }}
+                        {% endif %}
+                    </div>
+                </div>
             </div>
-            {% if dsNV is not none %}
-            <div class="col-12">
-                {% set phut = dv|selectattr('id','in',chon)|sum(attribute='thoiLuongDV') %}
-                <p class="alert alert-info mb-2">Tổng thời lượng: {{ phut }} phút.
-                    Nếu đổi dịch vụ hoặc giờ hẹn, hãy kiểm tra lại lịch trống.</p>
-                {{ nhanVien(dsNV) }}
-            </div>
-            {% endif %}
             {% endif %}
         </div>
         <div class="text-end mt-4">
@@ -89,9 +109,11 @@
             <a class="btn btn-outline-secondary" href="{{ request.path }}">Hủy</a>
             {% endif %}
             {% if role == R.KHACHHANG %}
-            <button class="btn btn-success">Gửi yêu cầu đặt lịch</button>
+            <button class="btn btn-success" onclick="return confirm('Bạn có muốn gửi yêu cầu đặt lịch không?')">
+                Gửi yêu cầu đặt lịch</button>
             {% elif dsNV and dsNV|rejectattr('2')|list %}
-            <button class="btn btn-success" name="nut" value="luu">{{ 'Lưu chỉnh sửa' if lh else 'Xác nhận đặt lịch' }}</button>
+            <button class="btn btn-success" name="nut" value="luu" onclick="return confirm('Bạn có chắc chắn muốn lưu lịch hẹn không?')">
+                {{ 'Lưu chỉnh sửa' if lh else 'Xác nhận đặt lịch' }}</button>
             {% endif %}
         </div>
     </form>
@@ -132,14 +154,15 @@
             {% if role == R.LETAN and lh.trangThai == TT.DA_XAC_NHAN %}
             <a class="btn btn-success" href="?trang=dat&id={{ lh.id }}">Chỉnh sửa</a>
             {% endif %}
-            {% if (role == R.LETAN and lh.trangThai == TT.DA_XAC_NHAN) or (role == R.KHACHHANG and lh.trangThai == TT.CHO_XAC_NHAN) %}
-            <details id="huyLich" class="mt-3" {% if request.args.get('huy') == '1' %}open{% endif %}>
-                <summary class="btn btn-outline-danger">Hủy lịch hẹn</summary>
-                <form method="post" class="mt-2">
-                    <label><input class="form-check-input" type="checkbox" name="dongY" required> Xác nhận hủy lịch này</label>
-                    <button class="btn btn-danger">Đồng ý hủy</button>
-                </form>
-            </details>
+
+            {% if (role == R.LETAN and lh.trangThai == TT.DA_XAC_NHAN)  or (role == R.KHACHHANG and lh.trangThai == TT.CHO_XAC_NHAN) %}
+            <form method="post" class="d-inline"
+                  onsubmit="return confirm('Bạn có chắc chắn muốn hủy lịch hẹn này không?')">
+                <input type="hidden" name="dongY" value="1">
+                <button type="submit" class="btn btn-outline-danger">
+                    Hủy lịch hẹn
+                </button>
+            </form>
             {% endif %}
         </div>
         {% endif %}

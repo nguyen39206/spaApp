@@ -426,49 +426,6 @@ if __name__ == '__main__':
 
         db.session.flush()
 
-
-        tt1 = ThongTinLichHen(
-            lichHen_id=lh1.id,
-            hoTen=kh1.name,
-            soDienThoai=kh1.soDienThoai,
-            ghiChu='Da nhạy cảm'
-        )
-
-        tt2 = ThongTinLichHen(
-            lichHen_id=lh2.id,
-            hoTen=kh2.name,
-            soDienThoai=kh2.soDienThoai,
-            ghiChu='Ưu tiên kỹ thuật viên nữ'
-        )
-
-        tt3 = ThongTinLichHen(
-            lichHen_id=lh3.id,
-            hoTen=kh3.name,
-            soDienThoai=kh3.soDienThoai
-        )
-
-        tt4 = ThongTinLichHen(
-            lichHen_id=lh4.id,
-            hoTen=kh1.name,
-            soDienThoai=kh1.soDienThoai
-        )
-
-        tt5 = ThongTinLichHen(
-            lichHen_id=lh5.id,
-            hoTen=kh2.name,
-            soDienThoai=kh2.soDienThoai,
-            ghiChu='Không thể đến đúng lịch'
-        )
-
-        tt6 = ThongTinLichHen(
-            lichHen_id=lh6.id,
-            hoTen=kh3.name,
-            soDienThoai=kh3.soDienThoai
-        )
-
-        db.session.add_all([tt1, tt2, tt3, tt4, tt5, tt6])
-
-
         pdv1 = PhieuDichVu(
             lichHen_id=lh4.id,
             kyThuatVien_id=ktv1.id,
