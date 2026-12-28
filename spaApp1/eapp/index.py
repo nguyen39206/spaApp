@@ -6,7 +6,7 @@ from eapp.models import (ThongTinLichHen, TrangThaiLichHen, LichHen, KhachHang, 
 from datetime import datetime, timedelta
 
 from flask import render_template, request, redirect, abort, flash
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from flask_login import login_user, logout_user, current_user, login_required
 from eapp.models import DichVu, UserRoleEnum
 from eapp import app,dao,login,db
@@ -15,9 +15,13 @@ from eapp import app,dao,login,db
 
 @app.route('/')
 def index():
-    dichvu = dao.load_dichvu(kw = request.args.get('kw'),page = int(request.args.get('page',1)),id = request.args.get('category_id'))
-    page_size = app.config['PAGE_SIZE']
-    return render_template('index.html',Categories = dao.load_category(),DichVu = dichvu,pages= math.ceil(dao.dichvu_count()/page_size))
+    kw = request.args.get('kw')
+    category_id = request.args.get('category_id', type=int)
+    page = max(request.args.get('page', 1, type=int), 1)
+    pages = math.ceil(dao.dichvu_count(kw, category_id) / app.config['PAGE_SIZE'])
+    return render_template('index.html', Categories=dao.load_category(),
+                           DichVu=dao.load_dichvu(kw=kw, page=page, id=category_id),
+                           pages=pages, kw=kw, category_id=category_id)
 
 
 # --- Các hàm dùng chung cho nghiệp vụ lịch hẹn ---
@@ -193,7 +197,7 @@ def xu_ly_khachhang():
     template = 'khachhang/index.html'
     trang = request.args.get('trang', 'ds')
     qd = dao.quy_dinh()
-    query = dao.lich_cho_xac_nhan(current_user.id)
+    query = LichHen.query.filter_by(khachHang_id=current_user.id)
 
     if trang == 'ds':
         return hien_lich(template, trang, qd, ds=loc_lich(query), nv=[])
@@ -426,12 +430,20 @@ def register_view():
 
 @app.route('/register', methods=['POST'])
 def register_process():
-    password = request.form.get('password')
-    confirm = request.form.get('confirm')
+    name = request.form.get('name', '').strip()
+    username = request.form.get('username', '').strip()
+    password = request.form.get('password', '')
+    confirm = request.form.get('confirm', '')
 
-    err_msg=None
-    if password != confirm or not password or not confirm:
-        err_msg = "Mật khẩu không khớp"
+    err_msg = None
+    if not name or not username:
+        err_msg = 'Vui lòng nhập họ tên và tên đăng nhập.'
+    elif len(name) > 50 or len(username) > 50:
+        err_msg = 'Họ tên và tên đăng nhập tối đa 50 ký tự.'
+    elif len(password.strip()) < 6:
+        err_msg = 'Mật khẩu phải có ít nhất 6 ký tự.'
+    elif password != confirm:
+        err_msg = 'Mật khẩu không khớp'
     else:
         data = request.form.copy()
         del data['confirm']
@@ -441,8 +453,13 @@ def register_process():
         try:
             dao.add_nguoidung(**data, avatar=avatar)
             return redirect('/login')
-        except Exception as ex:
-            err_msg = str(ex)
+        except IntegrityError:
+            db.session.rollback()
+            err_msg = 'Tên đăng nhập đã tồn tại. Vui lòng chọn tên khác.'
+        except Exception:
+            db.session.rollback()
+            app.logger.exception('Lỗi đăng ký')
+            err_msg = 'Không đăng ký được. Vui lòng kiểm tra và thử lại.'
 
 
     return render_template('register.html',err_msg=err_msg)

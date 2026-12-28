@@ -189,6 +189,7 @@ if __name__ == '__main__':
         dv8 = DichVu(
             tenDV='Triệt lông tay',
             giaDV=400000,
+            moTa='Triệt lông tay bằng công nghệ hiện đại',
             thoiLuongDV=45,
             category_id=c4.id
         )
@@ -196,6 +197,7 @@ if __name__ == '__main__':
         dv9 = DichVu(
             tenDV='Triệt lông chân',
             giaDV=600000,
+            moTa='Triệt lông chân bằng công nghệ hiện đại',
             thoiLuongDV=60,
             category_id=c4.id
         )
@@ -203,6 +205,7 @@ if __name__ == '__main__':
         dv10 = DichVu(
             tenDV='Sơn móng gel',
             giaDV=180000,
+            moTa='Sơn móng tay bằng gel bền màu',
             thoiLuongDV=45,
             category_id=c5.id
         )
@@ -210,6 +213,7 @@ if __name__ == '__main__':
         dv11 = DichVu(
             tenDV='Chăm sóc móng tay',
             giaDV=120000,
+            moTa='Cắt, dũa và dưỡng móng tay',
             thoiLuongDV=30,
             category_id=c5.id
         )
@@ -217,6 +221,7 @@ if __name__ == '__main__':
         dv12 = DichVu(
             tenDV='Điều trị mụn',
             giaDV=550000,
+            moTa='Điều trị mụn và phục hồi da',
             thoiLuongDV=60,
             category_id=c1.id
         )
@@ -224,6 +229,7 @@ if __name__ == '__main__':
         dv13 = DichVu(
             tenDV='Massage vai gáy',
             giaDV=220000,
+            moTa='Massage giảm đau mỏi vai gáy',
             thoiLuongDV=30,
             category_id=c2.id
         )
@@ -231,6 +237,7 @@ if __name__ == '__main__':
         dv14 = DichVu(
             tenDV='Gội đầu thảo dược',
             giaDV=180000,
+            moTa='Gội đầu kết hợp thảo dược tự nhiên',
             thoiLuongDV=45,
             category_id=c3.id
         )
@@ -238,6 +245,7 @@ if __name__ == '__main__':
         dv15 = DichVu(
             tenDV='Chăm sóc móng VIP',
             giaDV=350000,
+            moTa='Chăm sóc móng tay và chân chuyên sâu',
             thoiLuongDV=60,
             trangThai=False,
             category_id=c5.id
