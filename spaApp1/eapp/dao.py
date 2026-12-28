@@ -188,8 +188,6 @@ def lap_phieu(lh, form):
     kiem_tra(lh.trangThai in (TrangThaiLichHen.DA_XAC_NHAN, TrangThaiLichHen.DANG_THUC_HIEN) and lh.chiTietLichHen,
              'Lịch không đủ điều kiện lập phiếu.')
     kiem_tra(lh.thoiGianBatDau.date() <= date.today(), 'Chưa tới ngày hẹn nên chưa thể lập phiếu.')
-    tt = form.get('trangThai')
-    kiem_tra(tt in ('DANG_THUC_HIEN', 'HOAN_THANH'), 'Chọn trạng thái thực hiện.')
     phieu = lh.phieuDichVu
     if not phieu:
         phieu = PhieuDichVu(lichHen=lh, kyThuatVien_id=lh.kyThuatVien_id)
@@ -204,7 +202,7 @@ def lap_phieu(lh, form):
             db.session.add(dong)
         dong.thoiLuong = phut
         dong.ghiChu = form.get('ghiChu' + str(ct.id), '').strip()
-    lh.trangThai = TrangThaiLichHen[tt]
+    lh.trangThai = TrangThaiLichHen.HOAN_THANH
 
 
 def phieu_day_du(lh):

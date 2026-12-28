@@ -107,10 +107,6 @@
         </div>
         {% endfor %}
         <textarea class="form-control mb-2" name="phanHoi" placeholder="Phản hồi khách hàng">{{ lh.phieuDichVu.phanHoiKH or '' if lh.phieuDichVu else '' }}</textarea>
-        <select class="form-select w-auto d-inline-block me-2" name="trangThai">
-            <option value="DANG_THUC_HIEN">Đang thực hiện</option>
-            <option value="HOAN_THANH" {% if lh.trangThai== TT.HOAN_THANH %}selected{% endif %}>Hoàn thành</option>
-        </select>
         {% if lh.trangThai != TT.HOAN_THANH %}
         <button class="btn btn-success"
                 onclick="return confirm('Bạn có muốn lưu phiếu dịch vụ không?')">Lưu phiếu dịch vụ</button>
