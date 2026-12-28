@@ -52,7 +52,7 @@ if __name__ == '__main__':
             username='letan1',
             password=password,
             soDienThoai='0911111111',
-            luong=8000000
+
         )
 
         lt2 = LeTan(
@@ -60,7 +60,7 @@ if __name__ == '__main__':
             username='letan2',
             password=password,
             soDienThoai='0911111112',
-            luong=8500000
+
         )
 
         ktv1 = KyThuatVien(
@@ -68,7 +68,7 @@ if __name__ == '__main__':
             username='ktv1',
             password=password,
             soDienThoai='0922222221',
-            luong=12000000
+
         )
 
         ktv2 = KyThuatVien(
@@ -76,7 +76,7 @@ if __name__ == '__main__':
             username='ktv2',
             password=password,
             soDienThoai='0922222222',
-            luong=11000000
+
         )
 
         ktv3 = KyThuatVien(
@@ -84,7 +84,7 @@ if __name__ == '__main__':
             username='ktv3',
             password=password,
             soDienThoai='0922222223',
-            luong=10000000
+
         )
 
         tn1 = ThuNgan(
@@ -92,7 +92,7 @@ if __name__ == '__main__':
             username='thungan1',
             password=password,
             soDienThoai='0933333331',
-            luong=9000000
+
         )
 
         ql1 = QuanLy(
@@ -100,7 +100,7 @@ if __name__ == '__main__':
             username='quanly1',
             password=password,
             soDienThoai='0944444441',
-            luong=18000000
+
         )
 
         db.session.add_all([
@@ -179,7 +179,7 @@ if __name__ == '__main__':
         )
 
         dv7 = DichVu(
-            tenDV='Gội đầu dưỡng sinh VIP',
+            tenDV="Gội đầu dưỡng sinh VIP",
             giaDV=300000,
             thoiLuongDV=75,
             moTa='Gội đầu và massage chuyên sâu',
@@ -605,11 +605,5 @@ if __name__ == '__main__':
         )
 
         db.session.add_all([cthd1, cthd2])
-
-        # ==========================================
-        # LƯU TOÀN BỘ DỮ LIỆU
-        # ==========================================
-
         db.session.commit()
-
         print('Tạo dữ liệu mẫu thành công!')

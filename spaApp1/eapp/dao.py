@@ -165,7 +165,7 @@ def dat_lich(form, user, lh, qd, xem=False):
     else:
         kh = KhachHang.query.filter_by(name=ten, soDienThoai=sdt).first()
         if not kh:
-            kh = KhachHang(name=ten, soDienThoai=sdt, username='khach_' + uuid4().hex, password='!')
+            kh = KhachHang(name=ten, soDienThoai=sdt)
     if not lh:
         lh = LichHen(hinhThucDat=HinhThucDat.TRUC_TUYEN if online else HinhThucDat.TRUC_TIEP)
         db.session.add(lh)
@@ -186,8 +186,7 @@ def dat_lich(form, user, lh, qd, xem=False):
         if ct:
             ct.thoiLuong = d.thoiLuongDV
         else:
-            lh.chiTietLichHen.append(ChiTietLichHen(dichVu_id=d.id, thoiLuong=d.thoiLuongDV,
-                                                     donGiaDuKien=d.giaDV))
+            lh.chiTietLichHen.append(ChiTietLichHen(dichVu_id=d.id, thoiLuong=d.thoiLuongDV, donGiaDuKien=d.giaDV))
     for ct in cu.values():
         db.session.delete(ct)
     return lh
