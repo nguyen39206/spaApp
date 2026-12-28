@@ -105,7 +105,11 @@
             <dt class="col-sm-4">Mã lịch hẹn</dt><dd class="col-sm-8">LH{{ '%03d'|format(lh.id) }}</dd>
             <dt class="col-sm-4">Khách hàng</dt><dd class="col-sm-8">{{ ten }} · {{ sdt or 'Chưa có số điện thoại' }}</dd>
             <dt class="col-sm-4">Dịch vụ</dt>
-            <dd class="col-sm-8">{% for ct in lh.chiTietLichHen %}{{ ct.dichVu.tenDV }} · {{ ct.thoiLuong }} phút · {{ tien(ct.donGiaDuKien) }}<br>{% endfor %}</dd>
+            {% set chi_tiet = lh.chiTietLichHen %}
+            {% if role in (R.LETAN, R.KYTHUATVIEN) %}
+                {% set chi_tiet = chi_tiet|sort(attribute='id', reverse=true) %}
+            {% endif %}
+            <dd class="col-sm-8">{% for ct in chi_tiet %}{{ ct.dichVu.tenDV }} · {{ ct.thoiLuong }} phút · {{ tien(ct.donGiaDuKien) }}<br>{% endfor %}</dd>
             <dt class="col-sm-4">Ngày hẹn</dt><dd class="col-sm-8">{{ lh.thoiGianBatDau.strftime('%d/%m/%Y') }}</dd>
             <dt class="col-sm-4">Giờ hẹn</dt><dd class="col-sm-8">{{ gio }} – {{ lh.thoiGianKetThuc.strftime('%H:%M') }}</dd>
             <dt class="col-sm-4">Ghi chú</dt><dd class="col-sm-8">{{ ghiChu or 'Không có' }}</dd>

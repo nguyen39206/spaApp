@@ -56,7 +56,7 @@
             <td>{{ (l.hoTen or l.khachHang.name) }}<br>
                 <small class="text-muted">{{ (l.soDienThoai or l.khachHang.soDienThoai) }}</small>
             </td>
-            <td>{{ l.chiTietLichHen|map(attribute='dichVu.tenDV')|join(', ') }}</td>
+            <td>{{ l.chiTietLichHen|sort(attribute='id', reverse=true)|map(attribute='dichVu.tenDV')|join(', ') }}</td>
             <td>{{ l.kyThuatVien.name if l.kyThuatVien else 'Chưa phân công' }}</td>
             <td class="text-nowrap">{{ l.thoiGianBatDau.strftime('%d/%m/%Y %H:%M') }}</td>
 
@@ -96,7 +96,7 @@
 <h3 class="text-spa">Phiếu dịch vụ{% if lh.phieuDichVu %} #{{ lh.phieuDichVu.id }}{% endif %}</h3>
 <form method="post" class="card card-body shadow-sm">
     <fieldset {% if lh.trangThai== TT.HOAN_THANH %}disabled{% endif %}>
-        {% for ct in lh.chiTietLichHen %}
+        {% for ct in lh.chiTietLichHen|sort(attribute='id', reverse=true) %}
         <div class="card card-body my-2 gap-2">
             <b>{{ ct.dichVu.tenDV }} · {{ tien(ct.donGiaDuKien) }}</b>
             <label>Thời lượng thực tế (phút)

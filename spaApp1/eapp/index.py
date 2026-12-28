@@ -142,6 +142,7 @@ def xu_ly_letan():
     query = LichHen.query
 
     if trang == 'ds':
+        query = query.order_by(LichHen.ngayTao.desc(), LichHen.id.desc())
         return hien_lich(template, trang, qd,
                          ds=loc_lich(query), nv=KyThuatVien.query.all())
 
@@ -229,6 +230,7 @@ def xu_ly_kythuatvien():
     query = LichHen.query.filter_by(kyThuatVien_id=current_user.id)
 
     if trang == 'ds':
+        query = query.order_by(LichHen.ngayTao.desc(), LichHen.id.desc())
         return hien_lich(template, trang, qd, ds=loc_lich(query), nv=[])
 
     lh = lay_lich(query, trang)
