@@ -230,6 +230,7 @@ def tinh_tien(lh, form, qd, luu=False):
     ma_theo_dong = {dong.id: form.get(f'ma_{dong.id}', '').strip().upper()
                     for dong in lh.phieuDichVu.chiTiet}
     ds_ma = {}
+
     for ma in sorted(set(ma_theo_dong.values()) - {''}):
         query = MaGiamGia.query.filter_by(ma=ma, trangThai=True)
         m = query.with_for_update().first() if luu else query.first()
@@ -237,6 +238,7 @@ def tinh_tien(lh, form, qd, luu=False):
         kiem_tra(0 < m.tyLe <= min(20, qd.giamToiDa), 'Mức giảm vượt quy định.')
         ds_ma[ma] = m
     hd = HoaDon(lichHen_id=lh.id, tongTienDV=0, tienGiam=0, tienVAT=0, tongTien=0)
+
     for dong in lh.phieuDichVu.chiTiet:
         m = ds_ma.get(ma_theo_dong.get(dong.id))
         giam = m.tyLe if m else 0
@@ -251,4 +253,5 @@ def tinh_tien(lh, form, qd, luu=False):
         hd.tienGiam += tienGiam
         hd.tienVAT += vat
         hd.tongTien += tien
+
     return hd

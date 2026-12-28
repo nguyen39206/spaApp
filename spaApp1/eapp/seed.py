@@ -13,10 +13,6 @@ if __name__ == '__main__':
     with app.app_context():
         db.create_all()
 
-        # ==========================================
-        # 1. TÀI KHOẢN NGƯỜI DÙNG
-        # ==========================================
-
         password = hash_password('123456')
 
         admin = AdminUser(
@@ -112,9 +108,6 @@ if __name__ == '__main__':
 
         db.session.flush()
 
-        # ==========================================
-        # 2. DANH MỤC DỊCH VỤ
-        # ==========================================
 
         c1 = Category(name='Chăm sóc da')
         c2 = Category(name='Massage')
@@ -125,10 +118,6 @@ if __name__ == '__main__':
 
         db.session.add_all([c1, c2, c3, c4, c5, c6])
         db.session.flush()
-
-        # ==========================================
-        # 3. DỊCH VỤ
-        # ==========================================
 
         dv1 = DichVu(
             tenDV='Chăm sóc da cơ bản',
@@ -259,9 +248,6 @@ if __name__ == '__main__':
 
         db.session.flush()
 
-        # ==========================================
-        # 4. QUY ĐỊNH
-        # ==========================================
 
         quyDinh = QuyDinh(
             vat=10,
@@ -273,9 +259,6 @@ if __name__ == '__main__':
 
         db.session.add(quyDinh)
 
-        # ==========================================
-        # 5. MÃ GIẢM GIÁ
-        # ==========================================
 
         mg1 = MaGiamGia(
             ma='SPA10',
@@ -314,15 +297,12 @@ if __name__ == '__main__':
 
         db.session.add_all([mg1, mg2, mg3, mg4, mg5])
 
-        # ==========================================
-        # 6. LỊCH HẸN
-        # ==========================================
 
         homNay = datetime.now().replace(
             hour=8, minute=0, second=0, microsecond=0
         )
 
-        # Lịch 1: Khách đặt online, chờ xác nhận
+
 
         lh1 = LichHen(
             thoiGianBatDau=homNay + timedelta(days=1),
@@ -332,7 +312,6 @@ if __name__ == '__main__':
             khachHang_id=kh1.id
         )
 
-        # Lịch 2: Lễ tân đã xác nhận
 
         lh2 = LichHen(
             thoiGianBatDau=homNay + timedelta(days=1, hours=2),
@@ -344,7 +323,6 @@ if __name__ == '__main__':
             kyThuatVien_id=ktv1.id
         )
 
-        # Lịch 3: Đang thực hiện
 
         lh3 = LichHen(
             thoiGianBatDau=datetime.now() - timedelta(minutes=15),
@@ -356,7 +334,6 @@ if __name__ == '__main__':
             kyThuatVien_id=ktv2.id
         )
 
-        # Lịch 4: Hoàn thành và đã thanh toán
 
         lh4 = LichHen(
             ngayTao=homNay - timedelta(days=3),
@@ -369,7 +346,6 @@ if __name__ == '__main__':
             kyThuatVien_id=ktv1.id
         )
 
-        # Lịch 5: Đã hủy
 
         lh5 = LichHen(
             thoiGianBatDau=homNay + timedelta(days=2),
@@ -379,7 +355,6 @@ if __name__ == '__main__':
             khachHang_id=kh2.id
         )
 
-        # Lịch 6: Hoàn thành nhưng chưa thanh toán
 
         lh6 = LichHen(
             ngayTao=homNay - timedelta(days=2),
@@ -395,9 +370,6 @@ if __name__ == '__main__':
         db.session.add_all([lh1, lh2, lh3, lh4, lh5, lh6])
         db.session.flush()
 
-        # ==========================================
-        # 7. CHI TIẾT LỊCH HẸN
-        # ==========================================
 
         ct1 = ChiTietLichHen(
             lichHen_id=lh1.id,
@@ -454,9 +426,6 @@ if __name__ == '__main__':
 
         db.session.flush()
 
-        # ==========================================
-        # 8. THÔNG TIN LỊCH HẸN
-        # ==========================================
 
         tt1 = ThongTinLichHen(
             lichHen_id=lh1.id,
@@ -499,9 +468,6 @@ if __name__ == '__main__':
 
         db.session.add_all([tt1, tt2, tt3, tt4, tt5, tt6])
 
-        # ==========================================
-        # 9. PHIẾU DỊCH VỤ
-        # ==========================================
 
         pdv1 = PhieuDichVu(
             lichHen_id=lh4.id,
@@ -520,9 +486,6 @@ if __name__ == '__main__':
         db.session.add_all([pdv1, pdv2])
         db.session.flush()
 
-        # ==========================================
-        # 10. CHI TIẾT PHIẾU DỊCH VỤ
-        # ==========================================
 
         ctp1 = ChiTietPhieuDichVu(
             phieuDichVu_id=pdv1.id,
@@ -551,14 +514,6 @@ if __name__ == '__main__':
         db.session.add_all([ctp1, ctp2, ctp3])
         db.session.flush()
 
-        # ==========================================
-        # 11. HÓA ĐƠN
-        # ==========================================
-
-        # Tổng tiền dịch vụ: 600.000
-        # Giảm giá 10%:       60.000
-        # VAT 10%:            54.000
-        # Thanh toán:        594.000
 
         hd1 = HoaDon(
             lichHen_id=lh4.id,
@@ -574,9 +529,6 @@ if __name__ == '__main__':
         db.session.add(hd1)
         db.session.flush()
 
-        # ==========================================
-        # 12. CHI TIẾT HÓA ĐƠN
-        # ==========================================
 
         cthd1 = ChiTietHoaDon(
             maGiamGia_id=mg1.id,

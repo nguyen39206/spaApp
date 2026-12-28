@@ -1,6 +1,6 @@
 from sqlalchemy import Date
 from datetime import datetime
-from sqlalchemy import  Column, Integer, String, DateTime, ForeignKey, Boolean,Text,Float,DECIMAL,Enum
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Boolean, Text, DECIMAL, Enum
 from sqlalchemy.orm import relationship
 from enum import Enum as RoleEnum
 
