@@ -127,6 +127,9 @@ class DichVu(BaseModel):
 
 
 class LichHen(BaseModel):
+    hoTen = Column(String(50))
+    soDienThoai = Column(String(15))
+    ghiChu = Column(Text)
     ngayTao = Column(DateTime, default=datetime.now, nullable=False)
     thoiGianBatDau = Column(DateTime, nullable=False)
     thoiGianKetThuc = Column(DateTime, nullable=False)
@@ -145,14 +148,6 @@ class ChiTietLichHen(BaseModel):
     lichHen_id = Column(Integer, ForeignKey(LichHen.id), nullable=False)
     dichVu_id = Column(Integer, ForeignKey(DichVu.id), nullable=False)
 
-
-
-class ThongTinLichHen(BaseModel):
-    lichHen_id = Column(Integer, ForeignKey(LichHen.id), unique=True, nullable=False)
-    hoTen = Column(String(50), nullable=False)
-    soDienThoai = Column(String(15), nullable=False)
-    ghiChu = Column(Text)
-LichHen.thongTin = relationship(ThongTinLichHen, uselist=False, cascade='all, delete-orphan')
 
 
 class QuyDinh(BaseModel):

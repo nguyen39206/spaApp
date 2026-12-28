@@ -3,10 +3,9 @@ from eapp.models import (DichVu, NguoiDung, Category, KhachHang, KyThuatVien,
 from datetime import date, datetime
 from decimal import Decimal, ROUND_HALF_UP
 import re
-from eapp.models import (ThongTinLichHen, QuyDinh, PhieuDichVu, ChiTietPhieuDichVu, HoaDon, ChiTietHoaDon,
+from eapp.models import (QuyDinh, PhieuDichVu, ChiTietPhieuDichVu, HoaDon, ChiTietHoaDon,
                          MaGiamGia, UserRoleEnum)
 from datetime import timedelta
-from uuid import uuid4
 from eapp import app,db
 import hashlib
 from sqlalchemy import func
@@ -28,8 +27,7 @@ def load_dichvu(kw=None, page=1, id=None):
     return loc_dichvu(kw, id).slice(start, start + page_size).all()
 
 def load_category():
-    query = Category.query
-    return query.all()
+    return Category.query.all()
 
 
 def dichvu_count(kw=None, id=None):
@@ -42,7 +40,7 @@ def authenticate(username,password):
     return NguoiDung.query.filter(NguoiDung.username.__eq__(username.strip()),NguoiDung.password.__eq__(password)).first()
 
 def get_user_by_id(user_id):
-    return NguoiDung.query.get(user_id)
+    return db.session.get(NguoiDung, user_id)
 
 def thong_ke_thang(thang):
     dau = datetime.strptime(thang, '%Y-%m')
@@ -75,15 +73,12 @@ def add_nguoidung(name ,username,password, avatar):
     db.session.add(u)
     db.session.commit()
 
-def load_dichvu_datlich():
-    return DichVu.query.filter(DichVu.trangThai == True).all()
-
-
-
 
 def lich_cho_xac_nhan(khachHang_id):
-    return LichHen.query.filter_by(khachHang_id=khachHang_id,
-                                   trangThai=TrangThaiLichHen.CHO_XAC_NHAN)
+    return LichHen.query.filter_by(
+        khachHang_id=khachHang_id,
+        trangThai=TrangThaiLichHen.CHO_XAC_NHAN
+    ).order_by(LichHen.thoiGianBatDau).all()
 
 
 def quy_dinh():
@@ -170,16 +165,13 @@ def dat_lich(form, user, lh, qd, xem=False):
         lh = LichHen(hinhThucDat=HinhThucDat.TRUC_TUYEN if online else HinhThucDat.TRUC_TIEP)
         db.session.add(lh)
     lh.khachHang = kh
-    if not lh.thongTin:
-        lh.thongTin = ThongTinLichHen()
-    lh.thongTin.hoTen = ten
-    lh.thongTin.soDienThoai = sdt
-    lh.thongTin.ghiChu = form.get('ghiChu', '').strip()[:500]
+    lh.hoTen = ten
+    lh.soDienThoai = sdt
+    lh.ghiChu = form.get('ghiChu', '').strip()[:500]
     lh.thoiGianBatDau, lh.thoiGianKetThuc = batDau, ketThuc
     if not online:
         lh.kyThuatVien_id, lh.leTan_id = maNV, user.id
         lh.trangThai = TrangThaiLichHen.DA_XAC_NHAN
-    # Giữ đơn giá đã hẹn cho các dịch vụ không thay đổi.
     cu = {ct.dichVu_id: ct for ct in lh.chiTietLichHen}
     for d in dv:
         ct = cu.pop(d.id, None)

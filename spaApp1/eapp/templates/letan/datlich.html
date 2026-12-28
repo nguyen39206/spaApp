@@ -1,6 +1,6 @@
-{% set ten = lh.thongTin.hoTen if lh and lh.thongTin else lh.khachHang.name if lh else current_user.name if role == R.KHACHHANG else '' %}
-{% set sdt = lh.thongTin.soDienThoai if lh and lh.thongTin else lh.khachHang.soDienThoai if lh else current_user.soDienThoai if role == R.KHACHHANG else '' %}
-{% set ghiChu = lh.thongTin.ghiChu if lh and lh.thongTin else '' %}
+{% set ten = (lh.hoTen or lh.khachHang.name) if lh else current_user.name if role == R.KHACHHANG else '' %}
+{% set sdt = (lh.soDienThoai or lh.khachHang.soDienThoai) if lh else current_user.soDienThoai if role == R.KHACHHANG else '' %}
+{% set ghiChu = lh.ghiChu if lh else '' %}
 {% set ngay = lh.thoiGianBatDau.strftime('%Y-%m-%d') if lh else '' %}
 {% set gio = lh.thoiGianBatDau.strftime('%H:%M') if lh else '' %}
 
@@ -105,7 +105,11 @@
             <dt class="col-sm-4">Mã lịch hẹn</dt><dd class="col-sm-8">LH{{ '%03d'|format(lh.id) }}</dd>
             <dt class="col-sm-4">Khách hàng</dt><dd class="col-sm-8">{{ ten }} · {{ sdt or 'Chưa có số điện thoại' }}</dd>
             <dt class="col-sm-4">Dịch vụ</dt>
-            <dd class="col-sm-8">{% for ct in lh.chiTietLichHen %}{{ ct.dichVu.tenDV }} · {{ ct.thoiLuong }} phút · {{ tien(ct.donGiaDuKien) }}<br>{% endfor %}</dd>
+            {% set chi_tiet = lh.chiTietLichHen %}
+            {% if role in (R.LETAN, R.KYTHUATVIEN) %}
+                {% set chi_tiet = chi_tiet|sort(attribute='id', reverse=true) %}
+            {% endif %}
+            <dd class="col-sm-8">{% for ct in chi_tiet %}{{ ct.dichVu.tenDV }} · {{ ct.thoiLuong }} phút · {{ tien(ct.donGiaDuKien) }}<br>{% endfor %}</dd>
             <dt class="col-sm-4">Ngày hẹn</dt><dd class="col-sm-8">{{ lh.thoiGianBatDau.strftime('%d/%m/%Y') }}</dd>
             <dt class="col-sm-4">Giờ hẹn</dt><dd class="col-sm-8">{{ gio }} – {{ lh.thoiGianKetThuc.strftime('%H:%M') }}</dd>
             <dt class="col-sm-4">Ghi chú</dt><dd class="col-sm-8">{{ ghiChu or 'Không có' }}</dd>

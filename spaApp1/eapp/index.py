@@ -1,7 +1,7 @@
 import math
 from datetime import date
 from decimal import Decimal, InvalidOperation
-from eapp.models import (ThongTinLichHen, TrangThaiLichHen, LichHen, KhachHang, KyThuatVien,
+from eapp.models import (TrangThaiLichHen, LichHen, KhachHang, KyThuatVien,
                          QuyDinh, MaGiamGia)
 from datetime import datetime, timedelta
 
@@ -24,7 +24,6 @@ def index():
                            pages=pages, kw=kw, category_id=category_id)
 
 
-# --- Các hàm dùng chung cho nghiệp vụ lịch hẹn ---
 
 def xu_ly_loi_lich(ham, trang_chu):
     try:
@@ -58,9 +57,9 @@ def loc_lich(query):
 
     kw = request.args.get('kw', '').strip()
     if kw:
-        query = query.join(LichHen.khachHang).outerjoin(LichHen.thongTin).filter(
-            db.func.coalesce(ThongTinLichHen.hoTen, KhachHang.name).contains(kw) |
-            db.func.coalesce(ThongTinLichHen.soDienThoai, KhachHang.soDienThoai).contains(kw))
+        query = query.join(LichHen.khachHang).filter(
+            db.func.coalesce(LichHen.hoTen, KhachHang.name).contains(kw) |
+            db.func.coalesce(LichHen.soDienThoai, KhachHang.soDienThoai).contains(kw))
 
     if request.args.get('ngay'):
         ngay = datetime.strptime(request.args['ngay'], '%Y-%m-%d')
@@ -88,7 +87,6 @@ def lay_lich(query, trang):
 
 
 def xu_ly_dat_lich(lh, qd, trang_chu, template):
-    # Dùng chung cho lễ tân và khách hàng vì cùng gọi dao.dat_lich().
     role = current_user.user_role
     f = request.form
     if role not in (UserRoleEnum.LETAN, UserRoleEnum.KHACHHANG):
@@ -121,17 +119,15 @@ def xu_ly_dat_lich(lh, qd, trang_chu, template):
         dsNV = dao.ds_nhan_vien(lh.thoiGianBatDau, lh.thoiGianKetThuc, qd.gioiHan, lh.id)
 
     return hien_lich(template, 'dat', qd, lh=lh,
-                     dv=dao.load_dichvu_datlich(), dsNV=dsNV)
+                     dv=dao.loc_dichvu().all(), dsNV=dsNV)
 
 
-# --- Lễ tân ---
 
 @app.route('/letan', methods=['GET', 'POST'])
 @login_required
 def letan():
     if current_user.user_role != UserRoleEnum.LETAN:
         abort(403)
-    # Đường dẫn GET cũ vẫn đưa đến form đang sử dụng.
     if request.args.get('datlich') == '1':
         if request.method != 'GET':
             abort(405)
@@ -146,6 +142,7 @@ def xu_ly_letan():
     query = LichHen.query
 
     if trang == 'ds':
+        query = query.order_by(LichHen.ngayTao.desc(), LichHen.id.desc())
         return hien_lich(template, trang, qd,
                          ds=loc_lich(query), nv=KyThuatVien.query.all())
 
@@ -183,7 +180,6 @@ def xu_ly_letan():
     abort(403)
 
 
-# --- Khách hàng ---
 
 @app.route('/khachhang', methods=['GET', 'POST'])
 @login_required
@@ -218,7 +214,6 @@ def xu_ly_khachhang():
     abort(403)
 
 
-# --- Kỹ thuật viên ---
 
 @app.route('/kythuatvien', methods=['GET', 'POST'])
 @login_required
@@ -235,6 +230,7 @@ def xu_ly_kythuatvien():
     query = LichHen.query.filter_by(kyThuatVien_id=current_user.id)
 
     if trang == 'ds':
+        query = query.order_by(LichHen.ngayTao.desc(), LichHen.id.desc())
         return hien_lich(template, trang, qd, ds=loc_lich(query), nv=[])
 
     lh = lay_lich(query, trang)
@@ -252,7 +248,6 @@ def xu_ly_kythuatvien():
     abort(403)
 
 
-# --- Thu ngân ---
 
 @app.route('/thungan', methods=['GET', 'POST'])
 @login_required
@@ -304,7 +299,6 @@ def xu_ly_thungan():
     abort(403)
 
 
-# --- Admin: thống kê theo tháng ---
 
 @app.route('/admin/thongke', methods=['GET', 'POST'])
 @login_required
@@ -322,7 +316,6 @@ def xu_ly_thongke():
                                    doanhThu=doanhThu)
 
 
-# --- Tương thích URL /lichhen cũ ---
 
 @app.route('/lichhen', methods=['GET', 'POST'])
 @login_required
@@ -339,7 +332,6 @@ def lichhen():
         abort(403)
     if request.query_string:
         duong_dan += '?' + request.query_string.decode('latin-1')
-    # 307 giữ nguyên phương thức POST và nội dung form đối với URL cũ.
     return redirect(duong_dan, code=307 if request.method == 'POST' else 302)
 
 
@@ -467,7 +459,7 @@ def register_process():
 @app.template_global()
 def lich_cho_cua_toi():
     if current_user.is_authenticated and current_user.user_role == UserRoleEnum.KHACHHANG:
-        return dao.lich_cho_xac_nhan(current_user.id).order_by(LichHen.thoiGianBatDau).all()
+        return dao.lich_cho_xac_nhan(current_user.id)
     return []
 
 
