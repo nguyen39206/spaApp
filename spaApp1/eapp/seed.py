@@ -1,7 +1,7 @@
-from eapp import app, db
+
 from eapp.models import *
 from datetime import datetime, timedelta, date
-from decimal import Decimal
+
 import hashlib
 
 
@@ -13,9 +13,6 @@ if __name__ == '__main__':
     with app.app_context():
         db.create_all()
 
-        # ==========================================
-        # 1. TÀI KHOẢN NGƯỜI DÙNG
-        # ==========================================
 
         password = hash_password('123456')
 
@@ -112,9 +109,6 @@ if __name__ == '__main__':
 
         db.session.flush()
 
-        # ==========================================
-        # 2. DANH MỤC DỊCH VỤ
-        # ==========================================
 
         c1 = Category(name='Chăm sóc da')
         c2 = Category(name='Massage')
@@ -126,9 +120,6 @@ if __name__ == '__main__':
         db.session.add_all([c1, c2, c3, c4, c5, c6])
         db.session.flush()
 
-        # ==========================================
-        # 3. DỊCH VỤ
-        # ==========================================
 
         dv1 = DichVu(
             tenDV='Chăm sóc da cơ bản',
@@ -189,6 +180,7 @@ if __name__ == '__main__':
         dv8 = DichVu(
             tenDV='Triệt lông tay',
             giaDV=400000,
+            moTa='Triệt lông tay bằng công nghệ hiện đại',
             thoiLuongDV=45,
             category_id=c4.id
         )
@@ -196,6 +188,7 @@ if __name__ == '__main__':
         dv9 = DichVu(
             tenDV='Triệt lông chân',
             giaDV=600000,
+            moTa='Triệt lông chân bằng công nghệ hiện đại',
             thoiLuongDV=60,
             category_id=c4.id
         )
@@ -203,6 +196,7 @@ if __name__ == '__main__':
         dv10 = DichVu(
             tenDV='Sơn móng gel',
             giaDV=180000,
+            moTa='Sơn móng tay bằng gel bền màu',
             thoiLuongDV=45,
             category_id=c5.id
         )
@@ -210,6 +204,7 @@ if __name__ == '__main__':
         dv11 = DichVu(
             tenDV='Chăm sóc móng tay',
             giaDV=120000,
+            moTa='Cắt, dũa và dưỡng móng tay',
             thoiLuongDV=30,
             category_id=c5.id
         )
@@ -217,6 +212,7 @@ if __name__ == '__main__':
         dv12 = DichVu(
             tenDV='Điều trị mụn',
             giaDV=550000,
+            moTa='Điều trị mụn và phục hồi da',
             thoiLuongDV=60,
             category_id=c1.id
         )
@@ -224,6 +220,7 @@ if __name__ == '__main__':
         dv13 = DichVu(
             tenDV='Massage vai gáy',
             giaDV=220000,
+            moTa='Massage giảm đau mỏi vai gáy',
             thoiLuongDV=30,
             category_id=c2.id
         )
@@ -231,6 +228,7 @@ if __name__ == '__main__':
         dv14 = DichVu(
             tenDV='Gội đầu thảo dược',
             giaDV=180000,
+            moTa='Gội đầu kết hợp thảo dược tự nhiên',
             thoiLuongDV=45,
             category_id=c3.id
         )
@@ -238,6 +236,7 @@ if __name__ == '__main__':
         dv15 = DichVu(
             tenDV='Chăm sóc móng VIP',
             giaDV=350000,
+            moTa='Chăm sóc móng tay và chân chuyên sâu',
             thoiLuongDV=60,
             trangThai=False,
             category_id=c5.id
@@ -251,9 +250,6 @@ if __name__ == '__main__':
 
         db.session.flush()
 
-        # ==========================================
-        # 4. QUY ĐỊNH
-        # ==========================================
 
         quyDinh = QuyDinh(
             vat=10,
@@ -265,9 +261,6 @@ if __name__ == '__main__':
 
         db.session.add(quyDinh)
 
-        # ==========================================
-        # 5. MÃ GIẢM GIÁ
-        # ==========================================
 
         mg1 = MaGiamGia(
             ma='SPA10',
@@ -306,17 +299,16 @@ if __name__ == '__main__':
 
         db.session.add_all([mg1, mg2, mg3, mg4, mg5])
 
-        # ==========================================
-        # 6. LỊCH HẸN
-        # ==========================================
 
         homNay = datetime.now().replace(
             hour=8, minute=0, second=0, microsecond=0
         )
 
-        # Lịch 1: Khách đặt online, chờ xác nhận
 
         lh1 = LichHen(
+            hoTen=kh1.name,
+            soDienThoai=kh1.soDienThoai,
+            ghiChu='Da nhạy cảm',
             thoiGianBatDau=homNay + timedelta(days=1),
             thoiGianKetThuc=homNay + timedelta(days=1, minutes=45),
             trangThai=TrangThaiLichHen.CHO_XAC_NHAN,
@@ -324,9 +316,11 @@ if __name__ == '__main__':
             khachHang_id=kh1.id
         )
 
-        # Lịch 2: Lễ tân đã xác nhận
 
         lh2 = LichHen(
+            hoTen=kh2.name,
+            soDienThoai=kh2.soDienThoai,
+            ghiChu='Ưu tiên kỹ thuật viên nữ',
             thoiGianBatDau=homNay + timedelta(days=1, hours=2),
             thoiGianKetThuc=homNay + timedelta(days=1, hours=3),
             trangThai=TrangThaiLichHen.DA_XAC_NHAN,
@@ -336,9 +330,10 @@ if __name__ == '__main__':
             kyThuatVien_id=ktv1.id
         )
 
-        # Lịch 3: Đang thực hiện
 
         lh3 = LichHen(
+            hoTen=kh3.name,
+            soDienThoai=kh3.soDienThoai,
             thoiGianBatDau=datetime.now() - timedelta(minutes=15),
             thoiGianKetThuc=datetime.now() + timedelta(minutes=30),
             trangThai=TrangThaiLichHen.DANG_THUC_HIEN,
@@ -348,9 +343,10 @@ if __name__ == '__main__':
             kyThuatVien_id=ktv2.id
         )
 
-        # Lịch 4: Hoàn thành và đã thanh toán
 
         lh4 = LichHen(
+            hoTen=kh1.name,
+            soDienThoai=kh1.soDienThoai,
             ngayTao=homNay - timedelta(days=3),
             thoiGianBatDau=homNay - timedelta(days=2),
             thoiGianKetThuc=homNay - timedelta(days=2) + timedelta(minutes=105),
@@ -361,9 +357,11 @@ if __name__ == '__main__':
             kyThuatVien_id=ktv1.id
         )
 
-        # Lịch 5: Đã hủy
 
         lh5 = LichHen(
+            hoTen=kh2.name,
+            soDienThoai=kh2.soDienThoai,
+            ghiChu='Không thể đến đúng lịch',
             thoiGianBatDau=homNay + timedelta(days=2),
             thoiGianKetThuc=homNay + timedelta(days=2, minutes=90),
             trangThai=TrangThaiLichHen.TU_CHOI,
@@ -371,9 +369,10 @@ if __name__ == '__main__':
             khachHang_id=kh2.id
         )
 
-        # Lịch 6: Hoàn thành nhưng chưa thanh toán
 
         lh6 = LichHen(
+            hoTen=kh3.name,
+            soDienThoai=kh3.soDienThoai,
             ngayTao=homNay - timedelta(days=2),
             thoiGianBatDau=homNay - timedelta(days=1),
             thoiGianKetThuc=homNay - timedelta(days=1) + timedelta(minutes=75),
@@ -387,9 +386,6 @@ if __name__ == '__main__':
         db.session.add_all([lh1, lh2, lh3, lh4, lh5, lh6])
         db.session.flush()
 
-        # ==========================================
-        # 7. CHI TIẾT LỊCH HẸN
-        # ==========================================
 
         ct1 = ChiTietLichHen(
             lichHen_id=lh1.id,
@@ -446,54 +442,6 @@ if __name__ == '__main__':
 
         db.session.flush()
 
-        # ==========================================
-        # 8. THÔNG TIN LỊCH HẸN
-        # ==========================================
-
-        tt1 = ThongTinLichHen(
-            lichHen_id=lh1.id,
-            hoTen=kh1.name,
-            soDienThoai=kh1.soDienThoai,
-            ghiChu='Da nhạy cảm'
-        )
-
-        tt2 = ThongTinLichHen(
-            lichHen_id=lh2.id,
-            hoTen=kh2.name,
-            soDienThoai=kh2.soDienThoai,
-            ghiChu='Ưu tiên kỹ thuật viên nữ'
-        )
-
-        tt3 = ThongTinLichHen(
-            lichHen_id=lh3.id,
-            hoTen=kh3.name,
-            soDienThoai=kh3.soDienThoai
-        )
-
-        tt4 = ThongTinLichHen(
-            lichHen_id=lh4.id,
-            hoTen=kh1.name,
-            soDienThoai=kh1.soDienThoai
-        )
-
-        tt5 = ThongTinLichHen(
-            lichHen_id=lh5.id,
-            hoTen=kh2.name,
-            soDienThoai=kh2.soDienThoai,
-            ghiChu='Không thể đến đúng lịch'
-        )
-
-        tt6 = ThongTinLichHen(
-            lichHen_id=lh6.id,
-            hoTen=kh3.name,
-            soDienThoai=kh3.soDienThoai
-        )
-
-        db.session.add_all([tt1, tt2, tt3, tt4, tt5, tt6])
-
-        # ==========================================
-        # 9. PHIẾU DỊCH VỤ
-        # ==========================================
 
         pdv1 = PhieuDichVu(
             lichHen_id=lh4.id,
@@ -512,9 +460,6 @@ if __name__ == '__main__':
         db.session.add_all([pdv1, pdv2])
         db.session.flush()
 
-        # ==========================================
-        # 10. CHI TIẾT PHIẾU DỊCH VỤ
-        # ==========================================
 
         ctp1 = ChiTietPhieuDichVu(
             phieuDichVu_id=pdv1.id,
@@ -543,14 +488,7 @@ if __name__ == '__main__':
         db.session.add_all([ctp1, ctp2, ctp3])
         db.session.flush()
 
-        # ==========================================
-        # 11. HÓA ĐƠN
-        # ==========================================
 
-        # Tổng tiền dịch vụ: 600.000
-        # Giảm giá 10%:       60.000
-        # VAT 10%:            54.000
-        # Thanh toán:        594.000
 
         hd1 = HoaDon(
             lichHen_id=lh4.id,
@@ -566,9 +504,6 @@ if __name__ == '__main__':
         db.session.add(hd1)
         db.session.flush()
 
-        # ==========================================
-        # 12. CHI TIẾT HÓA ĐƠN
-        # ==========================================
 
         cthd1 = ChiTietHoaDon(
             maGiamGia_id=mg1.id,
@@ -598,9 +533,6 @@ if __name__ == '__main__':
 
         db.session.add_all([cthd1, cthd2])
 
-        # ==========================================
-        # LƯU TOÀN BỘ DỮ LIỆU
-        # ==========================================
 
         db.session.commit()
 

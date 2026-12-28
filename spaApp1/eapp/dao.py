@@ -3,39 +3,35 @@ from eapp.models import (DichVu, NguoiDung, Category, KhachHang, KyThuatVien,
 from datetime import date, datetime
 from decimal import Decimal, ROUND_HALF_UP
 import re
-from eapp.models import (ThongTinLichHen, QuyDinh, PhieuDichVu, ChiTietPhieuDichVu, HoaDon, ChiTietHoaDon,
+from eapp.models import (QuyDinh, PhieuDichVu, ChiTietPhieuDichVu, HoaDon, ChiTietHoaDon,
                          MaGiamGia, UserRoleEnum)
 from datetime import timedelta
-from uuid import uuid4
 from eapp import app,db
 import hashlib
 from sqlalchemy import func
 import cloudinary.uploader
 
 
-def load_dichvu(kw=None,page=1,id=None):
-    query = DichVu.query
-
+def loc_dichvu(kw=None, id=None):
+    query = DichVu.query.filter(DichVu.trangThai == True)
     if kw:
         query = query.filter(DichVu.tenDV.contains(kw))
-
     if id:
         query = query.filter(DichVu.category_id == id)
+    return query
 
 
+def load_dichvu(kw=None, page=1, id=None):
     page_size = app.config['PAGE_SIZE']
-    start = (page-1)*page_size
-    query = query.slice(start, start+page_size)
-
-    return query.all()
+    start = (page - 1) * page_size
+    return loc_dichvu(kw, id).slice(start, start + page_size).all()
 
 def load_category():
-    query = Category.query
-    return query.all()
+    return Category.query.all()
 
 
-def dichvu_count():
-    return DichVu.query.count()
+def dichvu_count(kw=None, id=None):
+    return loc_dichvu(kw, id).count()
 
 
 def authenticate(username,password):
@@ -44,7 +40,7 @@ def authenticate(username,password):
     return NguoiDung.query.filter(NguoiDung.username.__eq__(username.strip()),NguoiDung.password.__eq__(password)).first()
 
 def get_user_by_id(user_id):
-    return NguoiDung.query.get(user_id)
+    return db.session.get(NguoiDung, user_id)
 
 def thong_ke_thang(thang):
     dau = datetime.strptime(thang, '%Y-%m')
@@ -77,15 +73,12 @@ def add_nguoidung(name ,username,password, avatar):
     db.session.add(u)
     db.session.commit()
 
-def load_dichvu_datlich():
-    return DichVu.query.filter(DichVu.trangThai == True).all()
-
-
-
 
 def lich_cho_xac_nhan(khachHang_id):
-    return LichHen.query.filter_by(khachHang_id=khachHang_id,
-                                   trangThai=TrangThaiLichHen.CHO_XAC_NHAN)
+    return LichHen.query.filter_by(
+        khachHang_id=khachHang_id,
+        trangThai=TrangThaiLichHen.CHO_XAC_NHAN
+    ).order_by(LichHen.thoiGianBatDau).all()
 
 
 def quy_dinh():
@@ -167,21 +160,18 @@ def dat_lich(form, user, lh, qd, xem=False):
     else:
         kh = KhachHang.query.filter_by(name=ten, soDienThoai=sdt).first()
         if not kh:
-            kh = KhachHang(name=ten, soDienThoai=sdt, username='khach_' + uuid4().hex, password='!')
+            kh = KhachHang(name=ten, soDienThoai=sdt)
     if not lh:
         lh = LichHen(hinhThucDat=HinhThucDat.TRUC_TUYEN if online else HinhThucDat.TRUC_TIEP)
         db.session.add(lh)
     lh.khachHang = kh
-    if not lh.thongTin:
-        lh.thongTin = ThongTinLichHen()
-    lh.thongTin.hoTen = ten
-    lh.thongTin.soDienThoai = sdt
-    lh.thongTin.ghiChu = form.get('ghiChu', '').strip()[:500]
+    lh.hoTen = ten
+    lh.soDienThoai = sdt
+    lh.ghiChu = form.get('ghiChu', '').strip()[:500]
     lh.thoiGianBatDau, lh.thoiGianKetThuc = batDau, ketThuc
     if not online:
         lh.kyThuatVien_id, lh.leTan_id = maNV, user.id
         lh.trangThai = TrangThaiLichHen.DA_XAC_NHAN
-    # Giữ đơn giá đã hẹn cho các dịch vụ không thay đổi.
     cu = {ct.dichVu_id: ct for ct in lh.chiTietLichHen}
     for d in dv:
         ct = cu.pop(d.id, None)
@@ -198,6 +188,7 @@ def dat_lich(form, user, lh, qd, xem=False):
 def lap_phieu(lh, form):
     kiem_tra(lh.trangThai in (TrangThaiLichHen.DA_XAC_NHAN, TrangThaiLichHen.DANG_THUC_HIEN) and lh.chiTietLichHen,
              'Lịch không đủ điều kiện lập phiếu.')
+    kiem_tra(lh.thoiGianBatDau.date() <= date.today(), 'Chưa tới ngày hẹn nên chưa thể lập phiếu.')
     tt = form.get('trangThai')
     kiem_tra(tt in ('DANG_THUC_HIEN', 'HOAN_THANH'), 'Chọn trạng thái thực hiện.')
     phieu = lh.phieuDichVu

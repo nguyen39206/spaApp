@@ -1,12 +1,12 @@
 import math
 from datetime import date
 from decimal import Decimal, InvalidOperation
-from eapp.models import (ThongTinLichHen, TrangThaiLichHen, LichHen, KhachHang, KyThuatVien,
+from eapp.models import (TrangThaiLichHen, LichHen, KhachHang, KyThuatVien,
                          QuyDinh, MaGiamGia)
 from datetime import datetime, timedelta
 
 from flask import render_template, request, redirect, abort, flash
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from flask_login import login_user, logout_user, current_user, login_required
 from eapp.models import DichVu, UserRoleEnum
 from eapp import app,dao,login,db
@@ -15,12 +15,15 @@ from eapp import app,dao,login,db
 
 @app.route('/')
 def index():
-    dichvu = dao.load_dichvu(kw = request.args.get('kw'),page = int(request.args.get('page',1)),id = request.args.get('category_id'))
-    page_size = app.config['PAGE_SIZE']
-    return render_template('index.html',Categories = dao.load_category(),DichVu = dichvu,pages= math.ceil(dao.dichvu_count()/page_size))
+    kw = request.args.get('kw')
+    category_id = request.args.get('category_id', type=int)
+    page = max(request.args.get('page', 1, type=int), 1)
+    pages = math.ceil(dao.dichvu_count(kw, category_id) / app.config['PAGE_SIZE'])
+    return render_template('index.html', Categories=dao.load_category(),
+                           DichVu=dao.load_dichvu(kw=kw, page=page, id=category_id),
+                           pages=pages, kw=kw, category_id=category_id)
 
 
-# --- Các hàm dùng chung cho nghiệp vụ lịch hẹn ---
 
 def xu_ly_loi_lich(ham, trang_chu):
     try:
@@ -54,9 +57,9 @@ def loc_lich(query):
 
     kw = request.args.get('kw', '').strip()
     if kw:
-        query = query.join(LichHen.khachHang).outerjoin(LichHen.thongTin).filter(
-            db.func.coalesce(ThongTinLichHen.hoTen, KhachHang.name).contains(kw) |
-            db.func.coalesce(ThongTinLichHen.soDienThoai, KhachHang.soDienThoai).contains(kw))
+        query = query.join(LichHen.khachHang).filter(
+            db.func.coalesce(LichHen.hoTen, KhachHang.name).contains(kw) |
+            db.func.coalesce(LichHen.soDienThoai, KhachHang.soDienThoai).contains(kw))
 
     if request.args.get('ngay'):
         ngay = datetime.strptime(request.args['ngay'], '%Y-%m-%d')
@@ -84,7 +87,6 @@ def lay_lich(query, trang):
 
 
 def xu_ly_dat_lich(lh, qd, trang_chu, template):
-    # Dùng chung cho lễ tân và khách hàng vì cùng gọi dao.dat_lich().
     role = current_user.user_role
     f = request.form
     if role not in (UserRoleEnum.LETAN, UserRoleEnum.KHACHHANG):
@@ -117,17 +119,15 @@ def xu_ly_dat_lich(lh, qd, trang_chu, template):
         dsNV = dao.ds_nhan_vien(lh.thoiGianBatDau, lh.thoiGianKetThuc, qd.gioiHan, lh.id)
 
     return hien_lich(template, 'dat', qd, lh=lh,
-                     dv=dao.load_dichvu_datlich(), dsNV=dsNV)
+                     dv=dao.loc_dichvu().all(), dsNV=dsNV)
 
 
-# --- Lễ tân ---
 
 @app.route('/letan', methods=['GET', 'POST'])
 @login_required
 def letan():
     if current_user.user_role != UserRoleEnum.LETAN:
         abort(403)
-    # Đường dẫn GET cũ vẫn đưa đến form đang sử dụng.
     if request.args.get('datlich') == '1':
         if request.method != 'GET':
             abort(405)
@@ -179,7 +179,6 @@ def xu_ly_letan():
     abort(403)
 
 
-# --- Khách hàng ---
 
 @app.route('/khachhang', methods=['GET', 'POST'])
 @login_required
@@ -193,7 +192,7 @@ def xu_ly_khachhang():
     template = 'khachhang/index.html'
     trang = request.args.get('trang', 'ds')
     qd = dao.quy_dinh()
-    query = dao.lich_cho_xac_nhan(current_user.id)
+    query = LichHen.query.filter_by(khachHang_id=current_user.id)
 
     if trang == 'ds':
         return hien_lich(template, trang, qd, ds=loc_lich(query), nv=[])
@@ -214,7 +213,6 @@ def xu_ly_khachhang():
     abort(403)
 
 
-# --- Kỹ thuật viên ---
 
 @app.route('/kythuatvien', methods=['GET', 'POST'])
 @login_required
@@ -248,7 +246,6 @@ def xu_ly_kythuatvien():
     abort(403)
 
 
-# --- Thu ngân ---
 
 @app.route('/thungan', methods=['GET', 'POST'])
 @login_required
@@ -300,7 +297,6 @@ def xu_ly_thungan():
     abort(403)
 
 
-# --- Admin: thống kê theo tháng ---
 
 @app.route('/admin/thongke', methods=['GET', 'POST'])
 @login_required
@@ -318,7 +314,6 @@ def xu_ly_thongke():
                                    doanhThu=doanhThu)
 
 
-# --- Tương thích URL /lichhen cũ ---
 
 @app.route('/lichhen', methods=['GET', 'POST'])
 @login_required
@@ -335,7 +330,6 @@ def lichhen():
         abort(403)
     if request.query_string:
         duong_dan += '?' + request.query_string.decode('latin-1')
-    # 307 giữ nguyên phương thức POST và nội dung form đối với URL cũ.
     return redirect(duong_dan, code=307 if request.method == 'POST' else 302)
 
 
@@ -426,12 +420,20 @@ def register_view():
 
 @app.route('/register', methods=['POST'])
 def register_process():
-    password = request.form.get('password')
-    confirm = request.form.get('confirm')
+    name = request.form.get('name', '').strip()
+    username = request.form.get('username', '').strip()
+    password = request.form.get('password', '')
+    confirm = request.form.get('confirm', '')
 
-    err_msg=None
-    if password != confirm or not password or not confirm:
-        err_msg = "Mật khẩu không khớp"
+    err_msg = None
+    if not name or not username:
+        err_msg = 'Vui lòng nhập họ tên và tên đăng nhập.'
+    elif len(name) > 50 or len(username) > 50:
+        err_msg = 'Họ tên và tên đăng nhập tối đa 50 ký tự.'
+    elif len(password.strip()) < 6:
+        err_msg = 'Mật khẩu phải có ít nhất 6 ký tự.'
+    elif password != confirm:
+        err_msg = 'Mật khẩu không khớp'
     else:
         data = request.form.copy()
         del data['confirm']
@@ -441,8 +443,13 @@ def register_process():
         try:
             dao.add_nguoidung(**data, avatar=avatar)
             return redirect('/login')
-        except Exception as ex:
-            err_msg = str(ex)
+        except IntegrityError:
+            db.session.rollback()
+            err_msg = 'Tên đăng nhập đã tồn tại. Vui lòng chọn tên khác.'
+        except Exception:
+            db.session.rollback()
+            app.logger.exception('Lỗi đăng ký')
+            err_msg = 'Không đăng ký được. Vui lòng kiểm tra và thử lại.'
 
 
     return render_template('register.html',err_msg=err_msg)
@@ -450,7 +457,7 @@ def register_process():
 @app.template_global()
 def lich_cho_cua_toi():
     if current_user.is_authenticated and current_user.user_role == UserRoleEnum.KHACHHANG:
-        return dao.lich_cho_xac_nhan(current_user.id).order_by(LichHen.thoiGianBatDau).all()
+        return dao.lich_cho_xac_nhan(current_user.id)
     return []
 
 

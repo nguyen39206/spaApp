@@ -1,6 +1,6 @@
-{% set ten = lh.thongTin.hoTen if lh and lh.thongTin else lh.khachHang.name if lh else current_user.name if role == R.KHACHHANG else '' %}
-{% set sdt = lh.thongTin.soDienThoai if lh and lh.thongTin else lh.khachHang.soDienThoai if lh else current_user.soDienThoai if role == R.KHACHHANG else '' %}
-{% set ghiChu = lh.thongTin.ghiChu if lh and lh.thongTin else '' %}
+{% set ten = (lh.hoTen or lh.khachHang.name) if lh else current_user.name if role == R.KHACHHANG else '' %}
+{% set sdt = (lh.soDienThoai or lh.khachHang.soDienThoai) if lh else current_user.soDienThoai if role == R.KHACHHANG else '' %}
+{% set ghiChu = lh.ghiChu if lh else '' %}
 {% set ngay = lh.thoiGianBatDau.strftime('%Y-%m-%d') if lh else '' %}
 {% set gio = lh.thoiGianBatDau.strftime('%H:%M') if lh else '' %}
 
@@ -67,7 +67,10 @@
             {% if role == R.LETAN %}
             <div class="col-12">
                 <button class="btn btn-outline-success" name="nut" value="tim" formnovalidate>Kiểm tra lịch trống</button>
-                <small class="text-muted">Tối đa {{ qd.gioiHan }} khách/ngày/nhân viên.</small>
+                <small class="text-muted">Tối đa {{ qd.gioiHan }} khách/ngày/nhân viên.</small>                
+                {% if dsNV is none %}
+                <p class="text-muted mt-2 mb-0">Bấm kiểm tra để chọn nhân viên và xác nhận đặt lịch.</p>
+                {% endif %}
             </div>
             {% if dsNV is not none %}
             <div class="col-12">

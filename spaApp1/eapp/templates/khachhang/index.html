@@ -18,7 +18,7 @@
     <a class="btn btn-success" href="?trang=dat">+ Thêm lịch hẹn</a>
 </div>
 
-<p class="text-muted">Chỉ hiển thị lịch đang chờ lễ tân xác nhận.</p>
+<p class="text-muted">Bạn chỉ có thể hủy lịch khi lịch đang chờ xác nhận.</p>
 
 <form method="get" action="/khachhang" class="bg-white border rounded-3 p-3 d-flex flex-wrap gap-2 mb-3 align-items-center">
 
@@ -50,8 +50,8 @@
             <tr>
 
             <td class="fw-semibold text-spa text-nowrap">LH{{ '%03d'|format(l.id) }}</td>
-            <td>{{ l.thongTin.hoTen if l.thongTin else l.khachHang.name }}<br>
-                <small class="text-muted">{{ l.thongTin.soDienThoai if l.thongTin else l.khachHang.soDienThoai }}</small>
+            <td>{{ (l.hoTen or l.khachHang.name) }}<br>
+                <small class="text-muted">{{ (l.soDienThoai or l.khachHang.soDienThoai) }}</small>
             </td>
             <td>{{ l.chiTietLichHen|map(attribute='dichVu.tenDV')|join(', ') }}</td>
             <td>{{ l.kyThuatVien.name if l.kyThuatVien else 'Chưa phân công' }}</td>

@@ -58,8 +58,8 @@
             <tr>
 
             <td class="fw-semibold text-spa text-nowrap">LH{{ '%03d'|format(l.id) }}</td>
-            <td>{{ l.thongTin.hoTen if l.thongTin else l.khachHang.name }}<br>
-                <small class="text-muted">{{ l.thongTin.soDienThoai if l.thongTin else l.khachHang.soDienThoai }}</small>
+            <td>{{ (l.hoTen or l.khachHang.name) }}<br>
+                <small class="text-muted">{{ (l.soDienThoai or l.khachHang.soDienThoai) }}</small>
             </td>
             <td>{{ l.chiTietLichHen|map(attribute='dichVu.tenDV')|join(', ') }}</td>
             <td>{{ l.kyThuatVien.name if l.kyThuatVien else 'Chưa phân công' }}</td>
@@ -85,12 +85,12 @@
 
 <div class="bg-spa-light border rounded-3 p-3 mb-3">
 <h5 class="text-spa">Lịch #{{ lh.id }} {{ trangThai(lh) }}</h5>
-    <p>{{ lh.thongTin.hoTen if lh.thongTin else lh.khachHang.name }} ·
-        {{ lh.thongTin.soDienThoai if lh.thongTin else lh.khachHang.soDienThoai }} ·
+    <p>{{ (lh.hoTen or lh.khachHang.name) }} ·
+        {{ (lh.soDienThoai or lh.khachHang.soDienThoai) }} ·
         {{ lh.thoiGianBatDau.strftime('%d/%m/%Y %H:%M') }} – {{ lh.thoiGianKetThuc.strftime('%H:%M') }}</p>
 </div>
 
-<h3 class="text-spa">Hóa đơn{{ '#' ~ hd.id if hd.id else 'dự kiến' }}</h3>
+<h3 class="text-spa">Hóa đơn {{ '#' ~ hd.id if hd.id else 'dự kiến' }}</h3>
 {% if hd.id %}<p class="text-muted"><span class="badge bg-success">Đã thanh toán</span> · {{
     hd.ngayLap.strftime('%d/%m/%Y %H:%M') }}</p>
 <button type="button" class="btn btn-outline-success btn-sm d-print-none" onclick="window.print()">In hóa đơn</button>

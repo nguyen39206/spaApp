@@ -42,7 +42,10 @@ class DichVuView(AdminModelView):
     column_filters = ['id','tenDV']
     edit_modal = True
     column_editable_list = [ 'tenDV', 'thoiLuongDV', 'moTa', 'trangThai']
-
+    form_args = {
+        'giaDV': {'validators': [NumberRange(min=1, message='Giá phải lớn hơn 0.')]},
+        'thoiLuongDV': {'validators': [NumberRange(15, 120, 'Thời lượng phải từ 15 đến 120 phút.')]},
+    }
 class CategoryView(AdminModelView):
     column_list = ['id','name']
     column_editable_list = ['name']
