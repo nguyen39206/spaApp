@@ -108,7 +108,8 @@
         {% endfor %}
         <textarea class="form-control mb-2" name="phanHoi" placeholder="Phản hồi khách hàng">{{ lh.phieuDichVu.phanHoiKH or '' if lh.phieuDichVu else '' }}</textarea>
         {% if lh.trangThai != TT.HOAN_THANH %}
-        <button class="btn btn-success">Lưu phiếu dịch vụ</button>
+        <button class="btn btn-success"
+                onclick="return confirm('Bạn có muốn lưu phiếu dịch vụ không?')">Lưu phiếu dịch vụ</button>
         {% endif %}
     </fieldset>
 </form>
