@@ -144,8 +144,11 @@
             {{ nhanVien(dsNV) }}
             <div class="mt-3">
                 <a href="{{ request.path }}" class="btn btn-outline-secondary">Quay lại</a>
-                <button class="btn btn-danger" name="nut" value="tuchoi" formnovalidate>Từ chối</button>
-                <button class="btn btn-success" name="nut" value="xacnhan" {% if not dsNV|rejectattr('2')|list %}disabled{% endif %}>Xác nhận lịch hẹn</button>
+                <button class="btn btn-danger" name="nut" value="tuchoi" formnovalidate
+                        onclick="return confirm('Bạn có muốn từ chối lịch hẹn này không?')">Từ chối</button>
+                <button class="btn btn-success" name="nut" value="xacnhan"
+                        onclick="return confirm('Bạn có muốn xác nhận lịch hẹn này không?')"
+                        {% if not dsNV|rejectattr('2')|list %}disabled{% endif %}>Xác nhận lịch hẹn</button>
             </div>
         </form>
         {% else %}

@@ -112,7 +112,8 @@
             <option value="HOAN_THANH" {% if lh.trangThai== TT.HOAN_THANH %}selected{% endif %}>Hoàn thành</option>
         </select>
         {% if lh.trangThai != TT.HOAN_THANH %}
-        <button class="btn btn-success">Lưu phiếu dịch vụ</button>
+        <button class="btn btn-success"
+                onclick="return confirm('Bạn có muốn lưu phiếu dịch vụ không?')">Lưu phiếu dịch vụ</button>
         {% endif %}
     </fieldset>
 </form>

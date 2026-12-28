@@ -139,7 +139,8 @@
 </div>
 {% if not hd.id %}
 <input form="ma-dich-vu" type="hidden" name="tong" value="{{ '%.2f'|format(hd.tongTien) }}">
-<button form="ma-dich-vu" class="btn btn-success d-print-none" name="nut" value="tra">Xác nhận đã nhận tiền</button>
+<button form="ma-dich-vu" class="btn btn-success d-print-none" name="nut" value="tra"
+        onclick="return confirm('Bạn xác nhận khách đã thanh toán')">Xác nhận đã thanh toán</button>
 {% endif %}
 
 <a class="btn btn-outline-secondary my-3 d-print-none" href="/thungan">Quay lại</a>
