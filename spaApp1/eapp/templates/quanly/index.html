@@ -7,7 +7,7 @@
 {% endfor %}
 <div class="card card-body p-4 mb-4">
     <h4>Quy định đặt lịch và thanh toán</h4>
-    <form method="post" class="row g-3">
+    <form method="post" class="row g-3" onsubmit="return confirm('Bạn có muốn lưu thay đổi không?')">
         <label class="col-md-4">Khách tối đa mỗi ngày / nhân viên
             <input class="form-control" name="gioiHan" type="number" min="1" max="1000" value="{{ qd.gioiHan }}" required>
         </label>
@@ -24,7 +24,7 @@
     </form>
     <hr class="my-4">
     <h4>Giá dịch vụ</h4>
-    <form method="post" class="row g-3 align-items-end">
+    <form method="post" class="row g-3 align-items-end" onsubmit="return confirm('Bạn có muốn lưu thay đổi không?')">
         <label class="col-md-6">Dịch vụ và giá hiện tại
             <select class="form-select" name="dv" required>
                 {% for d in dv %}<option value="{{ d.id }}">{{ d.tenDV }} · {{ '{:,.0f}'.format(d.giaDV) }} đ</option>{% endfor %}
@@ -47,7 +47,7 @@
         </table>
     </div>
     {% endif %}
-    <form method="post" class="row g-3 align-items-end">
+    <form method="post" class="row g-3 align-items-end" onsubmit="return confirm('Bạn có muốn lưu thay đổi không?')">
         <label class="col-md-4">Mã mới hoặc mã cần sửa
             <input class="form-control" name="ma" maxlength="30" required>
         </label>

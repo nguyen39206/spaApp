@@ -1,7 +1,7 @@
-
+from eapp import app, db
 from eapp.models import *
 from datetime import datetime, timedelta, date
-
+from decimal import Decimal
 import hashlib
 
 
@@ -12,7 +12,6 @@ def hash_password(password):
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
-
 
         password = hash_password('123456')
 
@@ -119,7 +118,6 @@ if __name__ == '__main__':
 
         db.session.add_all([c1, c2, c3, c4, c5, c6])
         db.session.flush()
-
 
         dv1 = DichVu(
             tenDV='Chăm sóc da cơ bản',
@@ -305,10 +303,8 @@ if __name__ == '__main__':
         )
 
 
+
         lh1 = LichHen(
-            hoTen=kh1.name,
-            soDienThoai=kh1.soDienThoai,
-            ghiChu='Da nhạy cảm',
             thoiGianBatDau=homNay + timedelta(days=1),
             thoiGianKetThuc=homNay + timedelta(days=1, minutes=45),
             trangThai=TrangThaiLichHen.CHO_XAC_NHAN,
@@ -318,9 +314,6 @@ if __name__ == '__main__':
 
 
         lh2 = LichHen(
-            hoTen=kh2.name,
-            soDienThoai=kh2.soDienThoai,
-            ghiChu='Ưu tiên kỹ thuật viên nữ',
             thoiGianBatDau=homNay + timedelta(days=1, hours=2),
             thoiGianKetThuc=homNay + timedelta(days=1, hours=3),
             trangThai=TrangThaiLichHen.DA_XAC_NHAN,
@@ -332,8 +325,6 @@ if __name__ == '__main__':
 
 
         lh3 = LichHen(
-            hoTen=kh3.name,
-            soDienThoai=kh3.soDienThoai,
             thoiGianBatDau=datetime.now() - timedelta(minutes=15),
             thoiGianKetThuc=datetime.now() + timedelta(minutes=30),
             trangThai=TrangThaiLichHen.DANG_THUC_HIEN,
@@ -345,8 +336,6 @@ if __name__ == '__main__':
 
 
         lh4 = LichHen(
-            hoTen=kh1.name,
-            soDienThoai=kh1.soDienThoai,
             ngayTao=homNay - timedelta(days=3),
             thoiGianBatDau=homNay - timedelta(days=2),
             thoiGianKetThuc=homNay - timedelta(days=2) + timedelta(minutes=105),
@@ -359,9 +348,6 @@ if __name__ == '__main__':
 
 
         lh5 = LichHen(
-            hoTen=kh2.name,
-            soDienThoai=kh2.soDienThoai,
-            ghiChu='Không thể đến đúng lịch',
             thoiGianBatDau=homNay + timedelta(days=2),
             thoiGianKetThuc=homNay + timedelta(days=2, minutes=90),
             trangThai=TrangThaiLichHen.TU_CHOI,
@@ -371,8 +357,6 @@ if __name__ == '__main__':
 
 
         lh6 = LichHen(
-            hoTen=kh3.name,
-            soDienThoai=kh3.soDienThoai,
             ngayTao=homNay - timedelta(days=2),
             thoiGianBatDau=homNay - timedelta(days=1),
             thoiGianKetThuc=homNay - timedelta(days=1) + timedelta(minutes=75),
@@ -442,7 +426,6 @@ if __name__ == '__main__':
 
         db.session.flush()
 
-
         pdv1 = PhieuDichVu(
             lichHen_id=lh4.id,
             kyThuatVien_id=ktv1.id,
@@ -487,7 +470,6 @@ if __name__ == '__main__':
 
         db.session.add_all([ctp1, ctp2, ctp3])
         db.session.flush()
-
 
 
         hd1 = HoaDon(
