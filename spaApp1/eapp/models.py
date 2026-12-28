@@ -75,9 +75,7 @@ class KhachHang(NguoiDung):
 
 class NhanVien(NguoiDung):
     id = Column(Integer, ForeignKey(NguoiDung.id), primary_key=True)
-
     ngayVaoLam = Column(DateTime, default=datetime.now)
-    luong = Column(DECIMAL(12, 2), nullable=False)
     trangThai = Column(Boolean, default=True, nullable=False)
 
     __mapper_args__ = {
@@ -95,9 +93,7 @@ class LeTan(NhanVien):
 
 
 class KyThuatVien(NhanVien):
-    lichHenDuocGiao = relationship('LichHen',
-                                   foreign_keys='LichHen.kyThuatVien_id',
-                                   backref='kyThuatVien', lazy=True)
+    lichHenDuocGiao = relationship('LichHen',  foreign_keys='LichHen.kyThuatVien_id',  backref='kyThuatVien', lazy=True)
 
     __mapper_args__ = {
         'polymorphic_identity': UserRoleEnum.KYTHUATVIEN
@@ -124,8 +120,8 @@ class DichVu(BaseModel):
     moTa = Column(Text)
     trangThai = Column(Boolean, default=True, nullable=False)
     category_id = Column(Integer, ForeignKey(Category.id), nullable=False)
-    chiTietLichHen = relationship('ChiTietLichHen',
-                                  backref='dichVu', lazy=True)
+    chiTietLichHen = relationship('ChiTietLichHen', backref='dichVu', lazy=True)
+
     def __str__(self):
         return self.tenDV
 
@@ -168,8 +164,7 @@ class MaGiamGia(BaseModel):
     tyLe = Column(Integer, nullable=False)
     hanDung = Column(Date, nullable=False)
     trangThai = Column(Boolean, default=True)
-    chiTietHoaDon = relationship('ChiTietHoaDon', backref='maGiamGia', passive_deletes='all',
-                                 sync_backref=False)
+    chiTietHoaDon = relationship('ChiTietHoaDon', backref='maGiamGia', passive_deletes='all',  sync_backref=False)
 
 
 class PhieuDichVu(BaseModel):
@@ -221,7 +216,3 @@ if __name__ == '__main__':
     with app.app_context():
         db.drop_all()
         db.create_all()
-
-
-
-

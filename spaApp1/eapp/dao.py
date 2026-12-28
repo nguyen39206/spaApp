@@ -178,8 +178,7 @@ def dat_lich(form, user, lh, qd, xem=False):
         if ct:
             ct.thoiLuong = d.thoiLuongDV
         else:
-            lh.chiTietLichHen.append(ChiTietLichHen(dichVu_id=d.id, thoiLuong=d.thoiLuongDV,
-                                                     donGiaDuKien=d.giaDV))
+            lh.chiTietLichHen.append(ChiTietLichHen(dichVu_id=d.id, thoiLuong=d.thoiLuongDV, donGiaDuKien=d.giaDV))
     for ct in cu.values():
         db.session.delete(ct)
     return lh
